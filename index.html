@@ -419,6 +419,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 15px;
   padding: 9px;
+  cursor: pointer;
 }
 
 .locality-thumb {
@@ -665,6 +666,139 @@ textarea::placeholder { color: var(--muted); }
 
 .save-lead-btn { justify-self: start; }
 
+.detail-screen {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 12, 0.72);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 18px;
+  z-index: 20;
+}
+
+.detail-screen[hidden] {
+  display: none;
+}
+
+.detail-sheet {
+  width: min(100%, 420px);
+  max-height: min(88dvh, 820px);
+  overflow-y: auto;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(10, 17, 29, 0.99), rgba(7, 12, 21, 0.99));
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  padding: 16px;
+}
+
+.detail-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.detail-topbar h3 {
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.detail-topbar p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.detail-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.detail-hero {
+  height: 120px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3)),
+    linear-gradient(135deg, rgba(212, 179, 116, 0.34), rgba(84, 110, 146, 0.24));
+  margin-bottom: 14px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.detail-stat {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.detail-stat span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.detail-stat strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.detail-block {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.detail-block h4 {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.detail-block p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.detail-response {
+  margin-top: 12px;
+}
+
+.form-select {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  padding: 10px 11px;
+  font: inherit;
+}
+
 .table-wrap { overflow-x: auto; }
 
 table {
@@ -732,6 +866,12 @@ th {
       <div class="helper-line">Examples: compare Bailey Road vs Kankarbagh · loan 40 lakh 9% 20 years · dashboard</div>
     </footer>
   </main>
+
+  <div id="detailScreen" class="detail-screen" hidden>
+    <div class="detail-sheet">
+      <div id="detailContent"></div>
+    </div>
+  </div>
 
   <script>
 (function () {
@@ -998,6 +1138,7 @@ th {
         wantsLoan: /\b(loan|emi|mortgage)\b/.test(lowered),
         wantsCompare: /\b(compare|vs|versus|better|which one|between)\b/.test(lowered),
         wantsDeal: /\b(getting|offer|quoted|quote|deal|undervalued|overpriced|fair)\b/.test(lowered) && this.extractOfferedRate(lowered) > 0,
+        wantsDealDetector: /\b(deal detector|detect deal|analyze deal|deal check|check this deal|broker quote)\b/.test(lowered),
         wantsReport: /\b(report|summary report|generate report)\b/.test(lowered),
         wantsSummary: /\b(summary|overview|dashboard|state summary|market summary)\b/.test(lowered),
         wantsAllLocalities: /\b(all localities|all 113|113 localities|full list|complete list|every locality|show all localities|gimme all localities)\b/.test(lowered),
@@ -1019,6 +1160,57 @@ th {
   };
 
   const Scoring = {
+    growthRateByPrime: function (primeLevel) {
+      const map = {
+        1: 0.003,
+        2: 0.004,
+        3: 0.005,
+        4: 0.006,
+        5: 0.007,
+        6: 0.009,
+        7: 0.011,
+        8: 0.008,
+        9: 0.006,
+        10: 0.004
+      };
+      return map[primeLevel] || 0.004;
+    },
+    growthCategory: function (growthRate) {
+      if (growthRate >= 0.01) return "High Growth";
+      if (growthRate >= 0.006) return "Moderate Growth";
+      return "Low Growth";
+    },
+    growthInsights: function (primeLevel) {
+      if (primeLevel >= 9) {
+        return [
+          "Market is highly mature and saturated.",
+          "Prices are stable with limited upside.",
+          "Demand is steady but growth is slower."
+        ];
+      }
+      if (primeLevel >= 6) {
+        return [
+          "Area is in a strong growth phase.",
+          "Demand and development activity are increasing.",
+          "This can be a good investment opportunity window."
+        ];
+      }
+      return [
+        "This looks like an early-stage or underdeveloped market.",
+        "Growth potential may be higher, but so is the risk.",
+        "Future value depends heavily on infrastructure and demand."
+      ];
+    },
+    growthProjection: function (quotedPrice, primeLevel) {
+      const growthRate = this.growthRateByPrime(primeLevel);
+      const futurePrice12m = quotedPrice * Math.pow(1 + growthRate, 12);
+      return {
+        growthRate: growthRate,
+        futurePrice12m: Math.round(futurePrice12m),
+        category: this.growthCategory(growthRate),
+        insights: this.growthInsights(primeLevel)
+      };
+    },
     safeCommercial: function (row) {
       return row.Commercial > 0 ? row.Commercial : row.Residential;
     },
@@ -1201,7 +1393,7 @@ th {
     },
     rankedCards: function (cards) {
       return '<div class="locality-stack">' + cards.map(function (card, index) {
-        return '<div class="locality-card"><div class="locality-thumb"></div><div class="locality-head"><div class="locality-title">' +
+        return '<div class="locality-card" data-action="open-locality" data-locality="' + UI.escapeHtml(card.name) + '" data-state="' + UI.escapeHtml(card.state) + '"><div class="locality-thumb"></div><div class="locality-head"><div class="locality-title">' +
           '<div class="locality-index">' + (index + 1) + '</div><div><h4>' + UI.escapeHtml(card.name) + '</h4><p>' + UI.escapeHtml(card.state) + '</p></div></div>' +
           '<span class="prime-badge ' + (card.prime >= 9 ? "high" : "") + '">Prime ' + card.prime + '/10</span></div>' +
           '<div class="locality-meta"><div><span>Commercial</span><strong>' + UI.escapeHtml(card.commercial) + '</strong></div>' +
@@ -1238,7 +1430,7 @@ th {
         '<div class="panel-title"><strong>' + this.escapeHtml(payload.title) + '</strong><span class="tag ' + payload.verdictTone + '">' + this.escapeHtml(payload.verdict) + '</span></div>' +
         '<div class="deal-grid">' + payload.metrics.map(function (item) {
           return '<div class="metric-cell ' + (item.className || "") + '"><span>' + UI.escapeHtml(item.label) + '</span><strong class="' + (item.className || "") + '">' + UI.escapeHtml(item.value) + '</strong></div>';
-        }).join("") + '</div></div>';
+        }).join("") + '</div>' + (payload.body ? '<div class="assistant-copy" style="margin-top:10px;">' + this.lineBreaks(payload.body) + '</div>' : "") + '</div>';
     },
     leadForm: function (payload) {
       return '<div class="assistant-copy">' + this.escapeHtml(payload.body) + '</div><div class="lead-form">' +
@@ -1252,6 +1444,19 @@ th {
         '<input id="loanYears" type="number" placeholder="Duration in years, e.g. 20">' +
         '<input id="loanRate" type="number" step="0.01" placeholder="Interest rate, e.g. 9">' +
         '<button class="save-lead-btn" type="button" data-action="calculate-emi">Calculate EMI</button></div>';
+    },
+    dealForm: function (payload) {
+      return '<div class="assistant-copy">' + this.escapeHtml(payload.body) + '</div><div class="lead-form">' +
+        '<input id="dealLocality" placeholder="Locality, e.g. Bailey Road">' +
+        '<select id="dealState" class="form-select"><option value="">State (optional)</option>' +
+        STATE_OPTIONS.map(function (state) { return '<option value="' + UI.escapeHtml(state) + '">' + UI.escapeHtml(state) + '</option>'; }).join("") +
+        '</select>' +
+        '<select id="dealIntent" class="form-select"><option value="investment">Investment / Residential</option><option value="commercial">Commercial</option><option value="house">House / End use</option></select>' +
+        '<input id="dealQuotedPrice" type="text" placeholder="Quoted price per sqft, e.g. 30000 or 30,000">' +
+        '<select id="dealDocs" class="form-select"><option value="unknown">Document status unknown</option><option value="clear">Broker says docs clear</option><option value="unclear">Documents unclear / suspicious</option></select>' +
+        '<select id="dealUrgency" class="form-select"><option value="normal">Broker urgency normal</option><option value="high">Broker is pushing to close fast</option></select>' +
+        '<select id="dealVisit" class="form-select"><option value="visited">I visited the site</option><option value="notvisited">I have not visited yet</option></select>' +
+        '<button class="save-lead-btn" type="button" data-action="analyze-deal">Analyze Deal</button></div>';
     },
     renderPayload: function (payload) {
       if (payload.kind === "welcome") return this.welcomeMarkup(payload, this.featuredSectionMarkup());
@@ -1271,6 +1476,7 @@ th {
       }
       if (payload.kind === "lead") return this.leadForm(payload);
       if (payload.kind === "loanform") return this.loanForm(payload);
+      if (payload.kind === "dealform") return this.dealForm(payload);
       return '<div class="assistant-copy"><strong>' + this.escapeHtml(payload.title || "PropScan Advisor") + '</strong><br>' + this.lineBreaks(payload.body || "") + '</div>';
     },
     renderMessage: function (message) {
@@ -1376,23 +1582,94 @@ th {
         insight: bestInvest ? "Best investment signal right now: " + bestInvest.row.Locality + ", " + bestInvest.row.State + "." : ""
       };
     },
-    dealReply: function (parsed, row) {
+    dealFormReply: function () {
+      return {
+        kind: "dealform",
+        title: "Advanced deal detector",
+        body: "Fill the broker quote, locality, property type, and risk signals. I will estimate whether the deal looks undervalued, fair, overpriced, or suspicious."
+      };
+    },
+    dealAssessment: function (row, parsed, options) {
       const market = parsed.intent === "commercial" ? row.Commercial : row.Residential;
-      const diff = ((parsed.offeredRate - market) / market) * 100;
-      const verdict = diff <= -8 ? "Undervalued" : diff <= 8 ? "Fair Value" : "Overpriced";
+      const offered = options.offeredRate || parsed.offeredRate;
+      const growth = Scoring.growthProjection(offered, row.Prime_level);
+      const diff = ((offered - market) / market) * 100;
+      const cheapBand = Math.round(market * 0.9);
+      const premiumBand = Math.round(market * 1.08);
+      const targetBuy = Math.round(market * (parsed.intent === "commercial" ? 0.94 : 0.92));
+      const walkAway = Math.round(market * 1.15);
+      let verdict = "Fair value";
+      let verdictTone = "warn";
+      let scamRisk = "Low";
+      if (diff <= -18) {
+        verdict = "Strongly undervalued";
+        verdictTone = "good";
+      } else if (diff <= -8) {
+        verdict = "Undervalued";
+        verdictTone = "good";
+      } else if (diff <= 8) {
+        verdict = "Fair value";
+        verdictTone = "warn";
+      } else {
+        verdict = "Overpriced";
+        verdictTone = "bad";
+      }
+      if (diff <= -28 || (options.docs === "unclear" && options.urgency === "high") || (options.docs === "unclear" && options.visit === "notvisited")) {
+        scamRisk = "High";
+      } else if (diff <= -18 || options.docs === "unclear" || options.urgency === "high" || options.visit === "notvisited") {
+        scamRisk = "Medium";
+      }
+      if (scamRisk === "High" && diff <= -18) {
+        verdict = "Possible scam risk";
+        verdictTone = "bad";
+      }
+      let action = "Negotiate a little and verify papers before moving.";
+      if (verdictTone === "good" && scamRisk === "Low") action = "Looks attractive. Move fast, but still verify title and road access before token money.";
+      if (verdict === "Possible scam risk") action = "Do not pay token yet. Verify ownership, mutation, registry, and exact plot before trusting the quote.";
+      if (verdict === "Overpriced") action = "Push back hard. If the seller will not come closer to market, compare alternatives.";
+      const confidenceBase = 7.1 + row.Prime_level * 0.18 + (market > 0 ? 0.5 : 0);
+      const confidence = Math.max(6.2, Math.min(9.7, confidenceBase - (scamRisk === "High" ? 0.8 : scamRisk === "Medium" ? 0.3 : 0))).toFixed(1);
+      return {
+        market: market,
+        offered: offered,
+        diff: diff,
+        verdict: verdict,
+        verdictTone: verdictTone,
+        scamRisk: scamRisk,
+        cheapBand: cheapBand,
+        premiumBand: premiumBand,
+        targetBuy: targetBuy,
+        walkAway: walkAway,
+        action: action,
+        confidence: confidence,
+        growthRate: growth.growthRate,
+        futurePrice12m: growth.futurePrice12m,
+        growthCategory: growth.category,
+        growthInsights: growth.insights
+      };
+    },
+    dealReply: function (parsed, row) {
+      const assessment = this.dealAssessment(row, parsed, { offeredRate: parsed.offeredRate, docs: "unknown", urgency: "normal", visit: "visited" });
       return {
         kind: "deal",
-        title: row.Locality + " deal analyzer",
-        verdict: verdict,
-        verdictTone: diff <= -8 ? "good" : diff <= 8 ? "warn" : "bad",
+        title: row.Locality + " advanced deal detector",
+        verdict: assessment.verdict,
+        verdictTone: assessment.verdictTone,
         metrics: [
-          { label: "Offer Price", value: Parser.moneyValue(parsed.offeredRate), className: "price" },
-          { label: "Market Price", value: Parser.moneyValue(market) },
-          { label: "Gap", value: Math.round(diff) + "%", className: diff <= 0 ? "positive" : "negative" },
-          { label: "Verdict", value: verdict },
-          { label: "Action", value: diff <= -8 ? "Move fast, verify docs" : diff <= 8 ? "Negotiate slightly" : "Push back hard" },
-          { label: "Confidence", value: "9.2/10", className: "positive" }
-        ]
+          { label: "Broker Quote", value: Parser.moneyValue(assessment.offered), className: "price" },
+          { label: "Market Benchmark", value: Parser.moneyValue(assessment.market) },
+          { label: "Gap vs Market", value: Math.round(assessment.diff) + "%", className: assessment.diff <= 0 ? "positive" : "negative" },
+          { label: "Fair Range", value: Parser.moneyValue(assessment.cheapBand) + " - " + Parser.moneyValue(assessment.premiumBand) },
+          { label: "Target Buy Zone", value: Parser.moneyValue(assessment.targetBuy) },
+          { label: "Walk Away Above", value: Parser.moneyValue(assessment.walkAway), className: "negative" },
+          { label: "Monthly Growth", value: (assessment.growthRate * 100).toFixed(1) + "%", className: "positive" },
+          { label: "12M Projection", value: Parser.moneyValue(assessment.futurePrice12m), className: "positive" },
+          { label: "Growth Category", value: assessment.growthCategory, className: assessment.growthCategory === "High Growth" ? "positive" : assessment.growthCategory === "Moderate Growth" ? "warn" : "" },
+          { label: "Scam Risk", value: assessment.scamRisk, className: assessment.scamRisk === "High" ? "negative" : assessment.scamRisk === "Medium" ? "warn" : "positive" },
+          { label: "Confidence", value: assessment.confidence + "/10", className: "positive" },
+          { label: "Action", value: assessment.action }
+        ],
+        body: "Verdict: " + assessment.verdict + ".\nGrowth outlook: " + assessment.growthCategory + ".\n- " + assessment.growthInsights.join("\n- ") + "\n\nIf documents are unclear, broker pressure is high, or you have not visited the site, treat even a cheap quote with caution."
       };
     },
     rankingReply: function (parsed, profile, customTitle, customSubtitle, customFollowup) {
@@ -1595,6 +1872,7 @@ th {
       }
       if (parsed.wantsAllLocalities) return this.allLocalitiesReply(parsed);
       if (parsed.wantsOnboarding) return this.onboardingReply();
+      if (parsed.wantsDealDetector) return this.dealFormReply();
       if (parsed.wantsLoan) return this.loanReply(parsed);
       if (parsed.wantsLead) return this.leadReply(parsed, profile);
       if (parsed.wantsChecklist) return this.checklistReply();
@@ -1611,6 +1889,7 @@ th {
     leadsKey: "propscan.leads.v2",
     profile: Profile.loadProfile(),
     pattern: Profile.loadPattern(),
+    detailState: { locality: "", state: "", responseHtml: "" },
     chat: document.getElementById("chat"),
     input: document.getElementById("messageInput"),
     sendBtn: document.getElementById("sendBtn"),
@@ -1622,6 +1901,7 @@ th {
     baseChips: function () {
       return [
         { label: "Investment picks", query: "best investment options" },
+        { label: "Deal detector", query: "deal detector" },
         { label: "Compare shortlist", query: "compare my shortlist" },
         { label: "EMI planner", query: "emi planner" },
         { label: "Dealer callback", query: "lead callback" },
@@ -1700,7 +1980,7 @@ th {
       title.textContent = "Top Localities in " + (state || "Bihar");
       if (select && select.value !== state) select.value = state || "Bihar";
       host.innerHTML = rows.map(function (row, index) {
-        return '<div class="locality-card"><div class="locality-thumb"></div><div class="locality-head"><div class="locality-title"><div class="locality-index">' + (index + 1) + '</div><div><h4>' + UI.escapeHtml(row.Locality) + '</h4><p>' + UI.escapeHtml(row.State) + '</p></div></div><span class="prime-badge ' + (row.Prime_level >= 9 ? "high" : "") + '">Prime ' + row.Prime_level + '/10</span></div><div class="locality-meta"><div><span>Commercial</span><strong>' + (row.Commercial ? Parser.moneyValue(row.Commercial) + '/sqft' : 'N/A') + '</strong></div><div><span>Residential</span><strong>' + Parser.moneyValue(row.Residential) + '/sqft</strong></div></div></div>';
+        return '<div class="locality-card" data-action="open-locality" data-locality="' + UI.escapeHtml(row.Locality) + '" data-state="' + UI.escapeHtml(row.State) + '"><div class="locality-thumb"></div><div class="locality-head"><div class="locality-title"><div class="locality-index">' + (index + 1) + '</div><div><h4>' + UI.escapeHtml(row.Locality) + '</h4><p>' + UI.escapeHtml(row.State) + '</p></div></div><span class="prime-badge ' + (row.Prime_level >= 9 ? "high" : "") + '">Prime ' + row.Prime_level + '/10</span></div><div class="locality-meta"><div><span>Commercial</span><strong>' + (row.Commercial ? Parser.moneyValue(row.Commercial) + '/sqft' : 'N/A') + '</strong></div><div><span>Residential</span><strong>' + Parser.moneyValue(row.Residential) + '/sqft</strong></div></div></div>';
       }).join("");
     },
     saveLead: function () {
@@ -1724,6 +2004,86 @@ th {
       });
       this.renderAll();
     },
+    findRowByIdentity: function (locality, state) {
+      return DATA.find(function (row) {
+        return row.Locality === locality && (!state || row.State === state);
+      }) || DATA.find(function (row) {
+        return row.Locality === locality;
+      }) || null;
+    },
+    detailMarkup: function (row) {
+      const context = AI.stateContext(row);
+      const parsed = Parser.parseQuery(row.State + " " + row.Locality + " investment");
+      const verdict = AI.localityVerdict(row, parsed, context);
+      const why = AI.localityWhyReply(row, parsed).body;
+      const risk = AI.localityRiskReply(row, parsed).body;
+      const future = AI.localityFutureReply(row).body;
+      const isSaved = (this.profile.shortlist || []).includes(row.Locality);
+      const compareTarget = row.State === "Bihar" ? "Kankarbagh" : row.State === "Delhi" ? "Greater Kailash" : row.State === "Rajasthan" ? "Raja Park" : row.State === "Madhya Pradesh" ? "Arera" : row.State === "Uttar Pradesh" ? "Gomti Nagar" : "Bailey Road";
+      const responseBlock = this.detailState.responseHtml ? '<div class="detail-response">' + this.detailState.responseHtml + '</div>' : "";
+      return '<div class="detail-topbar"><div><h3>' + UI.escapeHtml(row.Locality) + '</h3><p>' + UI.escapeHtml(row.State) + ' locality detail</p></div><button class="detail-close" type="button" data-action="close-detail">&times;</button></div>' +
+        '<div class="detail-hero"></div>' +
+        '<div class="detail-grid">' +
+        '<div class="detail-stat"><span>Commercial rate</span><strong>' + (row.Commercial ? Parser.moneyValue(row.Commercial) + '/sqft' : 'N/A') + '</strong></div>' +
+        '<div class="detail-stat"><span>Residential rate</span><strong>' + Parser.moneyValue(row.Residential) + '/sqft</strong></div>' +
+        '<div class="detail-stat"><span>Prime score</span><strong>' + row.Prime_level + '/10</strong></div>' +
+        '<div class="detail-stat"><span>State avg residential</span><strong>' + Parser.moneyValue(context.avgResidential) + '/sqft</strong></div>' +
+        '</div>' +
+        '<div class="detail-block"><h4>Why it fits</h4><p>' + UI.lineBreaks(why) + '</p></div>' +
+        '<div class="detail-block"><h4>Risk view</h4><p>' + UI.lineBreaks(risk) + '</p></div>' +
+        '<div class="detail-block"><h4>Future outlook</h4><p>' + UI.lineBreaks(future) + '</p></div>' +
+        '<div class="detail-block"><h4>Quick actions</h4><p>' + UI.escapeHtml(verdict) + '</p><div class="detail-actions">' +
+        '<button class="mini-btn" type="button" data-action="detail-save" data-locality="' + UI.escapeHtml(row.Locality) + '" data-state="' + UI.escapeHtml(row.State) + '">' + (isSaved ? 'Remove' : 'Save') + '</button>' +
+        '<button class="mini-btn" type="button" data-action="detail-compare" data-locality="' + UI.escapeHtml(row.Locality) + '" data-state="' + UI.escapeHtml(row.State) + '" data-target="' + UI.escapeHtml(compareTarget) + '">Compare</button>' +
+        '<button class="mini-btn" type="button" data-action="detail-checklist" data-locality="' + UI.escapeHtml(row.Locality) + '" data-state="' + UI.escapeHtml(row.State) + '">Checklist</button>' +
+        '<button class="mini-btn" type="button" data-action="detail-explain" data-locality="' + UI.escapeHtml(row.Locality) + '" data-state="' + UI.escapeHtml(row.State) + '">Explain</button>' +
+        '</div></div>' + responseBlock;
+    },
+    openDetailScreen: function (locality, state) {
+      const row = this.findRowByIdentity(locality, state);
+      const screen = document.getElementById("detailScreen");
+      const content = document.getElementById("detailContent");
+      if (!row || !screen || !content) return;
+      if (this.detailState.locality !== row.Locality || this.detailState.state !== row.State) {
+        this.detailState = { locality: row.Locality, state: row.State, responseHtml: "" };
+      }
+      content.innerHTML = this.detailMarkup(row);
+      screen.hidden = false;
+    },
+    closeDetailScreen: function () {
+      const screen = document.getElementById("detailScreen");
+      const content = document.getElementById("detailContent");
+      if (content) content.innerHTML = "";
+      if (screen) screen.hidden = true;
+      this.detailState = { locality: "", state: "", responseHtml: "" };
+    },
+    setDetailResponse: function (payload) {
+      this.detailState.responseHtml = '<div class="detail-block"><h4>' + UI.escapeHtml(payload.title || "PropScan Advisor") + '</h4><div class="assistant-copy">' + UI.renderPayload(payload) + '</div></div>';
+      if (this.detailState.locality) this.openDetailScreen(this.detailState.locality, this.detailState.state);
+    },
+    performDetailAction: function (action, locality, state, target) {
+      const row = this.findRowByIdentity(locality, state);
+      if (!row) return;
+      if (action === "detail-save") {
+        const isSaved = (this.profile.shortlist || []).includes(row.Locality);
+        Profile.toggleShortlist(this.profile, row.Locality, isSaved);
+        Profile.saveProfile(this.profile);
+        this.setDetailResponse({ kind: "text", title: isSaved ? "Removed" : "Saved", body: row.Locality + (isSaved ? " removed from your shortlist." : " added to your shortlist.") });
+        return;
+      }
+      if (action === "detail-explain") {
+        this.setDetailResponse(AI.localityWhyReply(row, Parser.parseQuery("why " + row.Locality + " is good")));
+        return;
+      }
+      if (action === "detail-checklist") {
+        this.setDetailResponse({ kind: "text", title: row.Locality + " checklist", body: "1. Verify title chain and owner identity\n2. Check registry, mutation, and tax receipts\n3. Confirm road width, drainage, parking, and approach road\n4. Compare final rate with nearby transactions\n5. Pay token only after written terms and document check\n\nFocus locality: " + row.Locality + ", " + row.State });
+        return;
+      }
+      if (action === "detail-compare") {
+        const parsed = Parser.parseQuery("compare " + row.Locality + " vs " + (target || "Bailey Road"));
+        this.setDetailResponse(AI.compareReply(parsed));
+      }
+    },
     calculateEmiFromForm: function () {
       const amount = Number(document.getElementById("loanAmount")?.value || 0);
       const years = Number(document.getElementById("loanYears")?.value || 0);
@@ -1733,6 +2093,62 @@ th {
         return;
       }
       this.handleQuery("loan " + amount + " " + rate + " percent " + years + " years");
+    },
+    analyzeDealFromForm: function (container) {
+      const root = container || document;
+      const locality = (root.querySelector("#dealLocality")?.value || "").trim();
+      const state = root.querySelector("#dealState")?.value || "";
+      const intent = root.querySelector("#dealIntent")?.value || "investment";
+      const quotedRaw = (root.querySelector("#dealQuotedPrice")?.value || "").trim();
+      const offeredRate = Number(String(quotedRaw).replace(/[^0-9.]/g, ""));
+      const docs = root.querySelector("#dealDocs")?.value || "unknown";
+      const urgency = root.querySelector("#dealUrgency")?.value || "normal";
+      const visit = root.querySelector("#dealVisit")?.value || "visited";
+      if (!locality || !quotedRaw || !offeredRate) {
+        alert("Fill locality and quoted price.");
+        return;
+      }
+      const row = this.findRowByIdentity(locality, state);
+      if (!row) {
+        this.pushMessage({ role: "ai", payload: { kind: "text", title: "Locality not found", body: "I could not match that locality in the current dataset. Try the exact locality name from the sheet." }, time: this.nowLabel() });
+        this.renderAll();
+        return;
+      }
+      const parsed = Parser.parseQuery((state || row.State) + " " + row.Locality + " " + intent);
+      parsed.intent = intent === "house" ? "house" : intent === "commercial" ? "commercial" : "investment";
+      parsed.offeredRate = offeredRate;
+      const assessment = AI.dealAssessment(row, parsed, { offeredRate: offeredRate, docs: docs, urgency: urgency, visit: visit });
+      this.pushMessage({
+        role: "user",
+        text: "Analyze deal: " + row.Locality + " at " + Parser.moneyValue(offeredRate) + " /sqft",
+        time: this.nowLabel()
+      });
+      this.pushMessage({
+        role: "ai",
+        payload: {
+          kind: "deal",
+          title: row.Locality + " advanced deal detector",
+          verdict: assessment.verdict,
+          verdictTone: assessment.verdictTone,
+          metrics: [
+            { label: "Broker Quote", value: Parser.moneyValue(assessment.offered), className: "price" },
+            { label: "Market Benchmark", value: Parser.moneyValue(assessment.market) },
+            { label: "Gap vs Market", value: Math.round(assessment.diff) + "%", className: assessment.diff <= 0 ? "positive" : "negative" },
+            { label: "Fair Range", value: Parser.moneyValue(assessment.cheapBand) + " - " + Parser.moneyValue(assessment.premiumBand) },
+            { label: "Target Buy Zone", value: Parser.moneyValue(assessment.targetBuy) },
+            { label: "Walk Away Above", value: Parser.moneyValue(assessment.walkAway), className: "negative" },
+            { label: "Monthly Growth", value: (assessment.growthRate * 100).toFixed(1) + "%", className: "positive" },
+            { label: "12M Projection", value: Parser.moneyValue(assessment.futurePrice12m), className: "positive" },
+            { label: "Growth Category", value: assessment.growthCategory, className: assessment.growthCategory === "High Growth" ? "positive" : assessment.growthCategory === "Moderate Growth" ? "warn" : "" },
+            { label: "Scam Risk", value: assessment.scamRisk, className: assessment.scamRisk === "High" ? "negative" : assessment.scamRisk === "Medium" ? "warn" : "positive" },
+            { label: "Confidence", value: assessment.confidence + "/10", className: "positive" },
+            { label: "Action", value: assessment.action }
+          ],
+          body: "Property type: " + parsed.intent + ".\nDocument signal: " + docs + ".\nBroker urgency: " + urgency + ".\nSite visited: " + (visit === "visited" ? "yes" : "no") + ".\nGrowth outlook: " + assessment.growthCategory + ".\n- " + assessment.growthInsights.join("\n- ") + "\n\nVerdict: " + assessment.verdict + ". If the broker is pushing hard or documents are not clear, treat even a cheap quote carefully."
+        },
+        time: this.nowLabel()
+      });
+      this.renderAll();
     },
     handleQuery: async function (rawQuery) {
       const query = String(rawQuery || "").trim();
@@ -1776,12 +2192,30 @@ th {
         if (selector) selector.hidden = !selector.hidden;
         return;
       }
+      if (action === "open-locality") {
+        const card = event.target.closest("[data-locality]");
+        if (card) this.openDetailScreen(card.getAttribute("data-locality"), card.getAttribute("data-state"));
+        return;
+      }
+      if (/^detail-/.test(action)) {
+        const node = event.target.closest("[data-locality]");
+        if (node) this.performDetailAction(action, node.getAttribute("data-locality"), node.getAttribute("data-state"), node.getAttribute("data-target"));
+        return;
+      }
+      if (action === "close-detail") {
+        this.closeDetailScreen();
+        return;
+      }
       if (action === "save-lead") {
         this.saveLead();
         return;
       }
       if (action === "calculate-emi") {
         this.calculateEmiFromForm();
+        return;
+      }
+      if (action === "analyze-deal") {
+        this.analyzeDealFromForm(event.target.closest(".lead-form"));
         return;
       }
       if (action === "show-how") {
