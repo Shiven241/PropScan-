@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PropScan AI</title>
+  <style>
+:root {
+  --bg: #07111d;
+  --bg-2: #0b1726;
+  --surface: #0b1421;
+  --surface-2: #111d2e;
+  --surface-3: #182436;
+  --border: rgba(212, 179, 116, 0.14);
+  --border-soft: rgba(255, 255, 255, 0.06);
+  --gold: #d4b374;
+  --gold-soft: #e7cf9e;
+  --green: #64d8ae;
+  --red: #ef8e8e;
+  --text: #f2efe9;
+  --muted: #9dacbf;
+  --muted-2: #72819b;
+  --purple: #6150a9;
+  --shadow: 0 26px 60px rgba(0, 0, 0, 0.44);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(212, 179, 116, 0.12), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(89, 114, 157, 0.14), transparent 30%),
+    linear-gradient(180deg, #08111d 0%, #050a12 100%);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.app-shell {
+  width: min(100%, 395px);
+  height: min(100dvh - 20px, 860px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 34px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 14%),
+    linear-gradient(180deg, rgba(9, 16, 28, 0.98), rgba(6, 10, 18, 0.99));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.app-shell::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(4, 8, 14, 0.96);
+  z-index: 4;
+}
+
+.header {
+  padding: 36px 16px 10px;
+  background: linear-gradient(180deg, rgba(6, 12, 21, 0.98), rgba(7, 12, 20, 0.9));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-btn,
+.ai-ring,
+.how-btn,
+.send-btn,
+.chip,
+.panel-link,
+.mini-btn,
+.save-lead-btn,
+.dropdown-select {
+  font: inherit;
+}
+
+.icon-btn,
+.ai-ring {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 179, 116, 0.2);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--gold);
+}
+
+.icon-btn {
+  cursor: pointer;
+}
+
+.ai-ring {
+  font-weight: 700;
+}
+
+.brand {
+  flex: 1;
+  min-width: 0;
+}
+
+.brand h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+
+.brand p {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 1px;
+}
+
+.confidence-strip {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: rgba(10, 17, 29, 0.84);
+  border: 1px solid var(--border);
+}
+
+.confidence-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #b8c4d5;
+}
+
+.confidence-left strong {
+  color: var(--green);
+  font-size: 12px;
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 5px rgba(100, 216, 174, 0.08);
+}
+
+.how-btn,
+.panel-link,
+.mini-btn,
+.save-lead-btn,
+.chip {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--gold-soft);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.how-btn {
+  padding: 6px 10px;
+  font-size: 10px;
+}
+
+.chat-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+}
+
+.chat-area::-webkit-scrollbar {
+  width: 4px;
+}
+
+.chat-area::-webkit-scrollbar-thumb {
+  background: rgba(212, 179, 116, 0.28);
+  border-radius: 999px;
+}
+
+.welcome-card,
+.panel,
+.summary-panel {
+  background: linear-gradient(180deg, rgba(11, 18, 29, 0.96), rgba(8, 13, 24, 0.98));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.welcome-card p,
+.assistant-copy {
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: 13px;
+}
+
+.welcome-card strong,
+.panel-title strong,
+.message-title strong {
+  display: block;
+  color: var(--text);
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.welcome-list {
+  margin: 12px 0;
+  display: grid;
+  gap: 6px;
+  color: #dde5f0;
+  font-size: 13px;
+}
+
+.panel-title,
+.message-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.panel-title span,
+.message-title span {
+  color: var(--muted-2);
+  font-size: 10px;
+}
+
+.msg {
+  display: flex;
+  gap: 10px;
+  animation: fadeUp 0.18s ease;
+}
+
+.msg.user {
+  flex-direction: row-reverse;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.avatar.ai {
+  background: linear-gradient(145deg, rgba(212, 179, 116, 0.92), rgba(123, 94, 45, 0.92));
+  color: #09111c;
+}
+
+.avatar.user {
+  background: rgba(97, 80, 169, 0.2);
+  color: #d8d0fb;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.bubble {
+  max-width: calc(100% - 40px);
+  border-radius: 18px;
+  padding: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, rgba(17, 28, 44, 0.98), rgba(10, 16, 27, 0.98));
+}
+
+.msg.user .bubble {
+  background: linear-gradient(180deg, rgba(98, 82, 169, 0.95), rgba(76, 63, 128, 0.96));
+  color: #f0ecff;
+}
+
+.msg.user .bubble .message-title span {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.deal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.metric-cell {
+  padding: 11px 10px;
+  border-right: 1px solid rgba(212, 179, 116, 0.1);
+  border-bottom: 1px solid rgba(212, 179, 116, 0.1);
+  min-height: 86px;
+}
+
+.metric-cell:nth-child(3n) {
+  border-right: 0;
+}
+
+.metric-cell span {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.metric-cell strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.metric-cell.price strong {
+  font-size: 18px;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.positive { color: var(--green); }
+.negative { color: var(--red); }
+
+.tag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tag.good { color: #c5f1df; background: rgba(78, 165, 123, 0.15); }
+.tag.warn { color: #ffe2ae; background: rgba(212, 179, 116, 0.12); }
+.tag.bad { color: #ffd0d0; background: rgba(196, 83, 83, 0.16); }
+
+.featured-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.featured-selector {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.featured-selector[hidden] { display: none; }
+
+.featured-selector label {
+  color: var(--muted-2);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.dropdown-select {
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(8, 13, 22, 0.96);
+  color: var(--text);
+  outline: none;
+}
+
+.locality-stack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 148px;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.locality-stack::-webkit-scrollbar { display: none; }
+
+.locality-card {
+  background: linear-gradient(180deg, rgba(19, 29, 45, 0.98), rgba(10, 16, 27, 0.98));
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 9px;
+}
+
+.locality-thumb {
+  height: 58px;
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.25)),
+    linear-gradient(135deg, rgba(212, 179, 116, 0.42), rgba(84, 110, 146, 0.28));
+  margin-bottom: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.locality-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.locality-title {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+}
+
+.locality-index {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(212, 179, 116, 0.16);
+  color: var(--gold-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.locality-title h4 {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.locality-title p {
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.prime-badge {
+  align-self: flex-start;
+  padding: 4px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+}
+
+.prime-badge.high {
+  color: #c9f6e4;
+  background: rgba(78, 165, 123, 0.16);
+}
+
+.locality-meta {
+  display: grid;
+  gap: 5px;
+}
+
+.locality-meta span {
+  color: var(--muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.locality-meta strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.summary-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 9px 10px;
+}
+
+.summary-row span {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.summary-row strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+.summary-side { text-align: right; }
+
+.mini-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mini-btn,
+.save-lead-btn {
+  padding: 8px 11px;
+  font-size: 11px;
+}
+
+.typing {
+  display: inline-flex;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(17, 28, 44, 0.98), rgba(10, 16, 27, 0.98));
+}
+
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: pulse 1.1s infinite;
+}
+
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes pulse {
+  0%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+.input-bar {
+  background: linear-gradient(180deg, rgba(8, 13, 22, 0.4), rgba(7, 12, 20, 0.98));
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 9px 12px 14px;
+}
+
+.memory-ribbon {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(212, 179, 116, 0.08);
+  border: 1px solid var(--border);
+  color: #d8e0eb;
+  font-size: 11px;
+}
+
+.chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+
+.chip-row::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  font-size: 10px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+textarea {
+  width: 100%;
+  min-height: 44px;
+  max-height: 120px;
+  resize: none;
+  outline: none;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(15, 24, 38, 0.98), rgba(10, 16, 27, 0.99));
+  color: var(--text);
+  font: inherit;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+
+textarea::placeholder { color: var(--muted); }
+
+.send-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: linear-gradient(135deg, #d4b374, #8c6e3f);
+  color: #08101b;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.helper-line {
+  color: var(--muted-2);
+  font-size: 10px;
+  margin-top: 7px;
+  text-align: center;
+}
+
+.lead-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.lead-form input,
+.lead-form textarea {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  padding: 10px 11px;
+  font: inherit;
+}
+
+.lead-form textarea {
+  min-height: 74px;
+  max-height: 120px;
+}
+
+.save-lead-btn { justify-self: start; }
+
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th,
+td {
+  padding: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--gold-soft);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 520px) {
+  body { padding: 0; }
+  .app-shell {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+}
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="header">
+      <div class="topbar">
+        <button class="icon-btn" type="button" aria-label="Menu">&#9776;</button>
+        <div class="brand">
+          <h1>PropScan ✦</h1>
+          <p>AI Real Estate Advisor</p>
+        </div>
+        <button class="icon-btn" type="button" aria-label="Signals">&#9684;</button>
+        <div class="ai-ring">AI</div>
+      </div>
+      <div class="confidence-strip">
+        <div class="confidence-left">
+          <span class="online-dot"></span>
+          Advisor Confidence: <strong id="confidenceStat">9.7/10</strong>
+        </div>
+        <button class="how-btn" type="button" data-action="show-how">How it works</button>
+      </div>
+    </header>
+
+    <section id="chat" class="chat-area"></section>
+
+    <footer class="input-bar">
+      <div id="memoryRibbon" class="memory-ribbon" hidden></div>
+      <div id="quickChips" class="chip-row"></div>
+      <div class="input-row">
+        <textarea id="messageInput" rows="1" placeholder="Ask about properties, budget, localities, deals..."></textarea>
+        <button id="sendBtn" class="send-btn" type="button" aria-label="Send">&#10148;</button>
+      </div>
+      <div class="helper-line">Examples: compare Bailey Road vs Kankarbagh · loan 40 lakh 9% 20 years · dashboard</div>
+    </footer>
+  </main>
+
+  <script>
+(function () {
+  const RAW = [
+    ["Bihar","Jagdeo Path",49577,12496,10],["Bihar","Bailey Road",29500,10970,9],["Bihar","Saguna More",36700,8450,10],["Bihar","Gola Road",25718,8632,8],["Bihar","Boring Road",47550,13400,10],["Bihar","Danapur",15000,6000,7],["Bihar","Khaugal Road",34900,7000,8],["Bihar","Rupaspur",9180,3800,6],["Bihar","Dakbungalow Road",51432,22042,10],["Bihar","Ashiana",24000,14700,9],["Bihar","Kankarbagh",62000,25000,10],["Bihar","Bypass",21200,11500,9],["Bihar","Shivala",3500,2400,5],
+    ["Delhi","Greater Kailash",295000,97000,10],["Delhi","Lajpat Nagar",275000,73000,10],["Delhi","Sarvodya Enclave",175000,86500,9],["Delhi","Dwarka",100800,46875,8],["Delhi","Rohini",55000,44090,7],["Delhi","Vasaant Vihar",0,145000,10],["Delhi","Vasant Kunj",0,52000,8],["Delhi","Gurgaon",140000,36475,9],["Delhi","Saket",101100,95400,8],["Delhi","Karol Bagh",78560,40450,8],["Delhi","Defence Colony",170000,146000,10],["Delhi","Mayur Vihar",111000,44400,8],
+    ["Uttar Pradesh","Gomti Nagar",25000,12000,8],["Uttar Pradesh","Gomti Nagar Extension",15000,11000,6],["Uttar Pradesh","Indira Nagar",17500,8000,6],["Uttar Pradesh","Aliganj",19000,10570,7],["Uttar Pradesh","Indira Nagar",17600,11000,7],["Uttar Pradesh","Faizabad",16500,9000,6],["Uttar Pradesh","Kalyanpur",22470,9000,7],["Uttar Pradesh","Kakadeo",23000,14200,7],["Uttar Pradesh","Civil Lines Prayagraj",39280,33670,10],["Uttar Pradesh","Jaunpur",7000,5000,5],["Uttar Pradesh","Tagore Town",24690,21325,8],["Uttar Pradesh","George Town",44900,19640,9],["Uttar Pradesh","Ayodhya",6700,2700,5],["Uttar Pradesh","Sultanpur Road",14250,10500,7],["Uttar Pradesh","Hazratganj",16000,11000,8],["Uttar Pradesh","Indirapuram",34575,26500,10],["Uttar Pradesh","Krishna Nagar",13500,7500,7],["Uttar Pradesh","Ashiyana",12500,8000,6],["Uttar Pradesh","Rawatpur",21000,10000,8],["Uttar Pradesh","Jankipuram",7000,4000,6],["Uttar Pradesh","Rajendra Nagar",30864,20840,10],["Uttar Pradesh","LDA Colony",13550,7000,7],["Uttar Pradesh","Raibareilly Road",9430,7200,6],["Uttar Pradesh","Omaxe City",9000,6750,6],["Uttar Pradesh","Shashtri Nagar",20202,14000,9],["Uttar Pradesh","Lanka",44500,17500,10],["Uttar Pradesh","Sigra",45000,25000,10],["Uttar Pradesh","Chitaipur",8850,6000,6],
+    ["West Bengal","Biddhananagar (Salt Lake)",20830,16570,8],["West Bengal","New Town",17240,10588,8],["West Bengal","Rajarhat",15600,9790,7],
+    ["Madhya Pradesh","Vijay Nagar",27000,14000,9],["Madhya Pradesh","Nipania",35700,21500,10],["Madhya Pradesh","Rau",23500,6000,8],["Madhya Pradesh","Bicholi Mardana",24600,9000,8],["Madhya Pradesh","Super Corridor",7000,6000,5],["Madhya Pradesh","Kolar Road",22500,7500,7],["Madhya Pradesh","Arera",54500,25000,10],["Madhya Pradesh","Hoshangabad",11000,4500,7],["Madhya Pradesh","Mp Nagar",49980,22000,10],["Madhya Pradesh","Gautamnagar",22500,13500,8],["Madhya Pradesh","Palasia",37800,27500,9],["Madhya Pradesh","Sudama Nagar",18500,12500,8],["Madhya Pradesh","Bypass Road",20000,7500,7],["Madhya Pradesh","AB Road",10000,5500,6],["Madhya Pradesh","Ring Road",22000,13000,8],["Madhya Pradesh","MR 10",20000,11500,7],["Madhya Pradesh","MR 11",17500,10000,7],["Madhya Pradesh","Rajendra Nagar",15000,10000,6],["Madhya Pradesh","Bengali Square",27500,14500,9],["Madhya Pradesh","Shahpura",27000,10000,9],["Madhya Pradesh","Rohit Nagar",16500,9000,8],["Madhya Pradesh","Salaiya",15000,9500,8],["Madhya Pradesh","City Centre",55000,15000,10],["Madhya Pradesh","Morar",16000,7700,7],["Madhya Pradesh","Sachin Tendulkar Road",37500,13500,9],["Madhya Pradesh","Govindpuri",50000,20000,10],["Madhya Pradesh","Patel Nagar",40000,17500,10],["Madhya Pradesh","Freeganj",47500,13000,10],["Madhya Pradesh","Napier Town",22500,13250,8],["Madhya Pradesh","Wright Town",18000,9000,7],
+    ["Rajasthan","Vaishali Nagar",26050,15700,8],["Rajasthan","Rangoli Garden",20220,11500,7],["Rajasthan","Ajmer Road",39350,12500,9],["Rajasthan","Mansarovar",30800,11200,9],["Rajasthan","Jagatpura",28090,9200,8],["Rajasthan","Malviya Nagar",43800,20000,10],["Rajasthan","Tonk Road",44900,20220,10],["Rajasthan","Baki Road",25200,12000,8],["Rajasthan","Raja Park",75000,33700,10],["Rajasthan","Tilak Nagar",29700,20000,8],["Rajasthan","Shyam Nagar",28100,19660,8],["Rajasthan","Pratap Nagar",24700,10100,8],["Rajasthan","Fatehpura",25000,9000,7],["Rajasthan","Hiran Magri",20000,6000,6],["Rajasthan","Talwandi",25000,7000,6],["Rajasthan","Rajeev Gandhi Nagar",11200,9000,5],["Rajasthan","Shashtri Nagar",32000,16853,9],["Rajasthan","Sadarpura",83000,22470,10],["Rajasthan","Pal Road",47752,15730,10],["Rajasthan","Ratanada",25280,12360,8],["Rajasthan","Basni",38200,16850,9],["Rajasthan","Vigyan Nagar",16700,10416,7],["Rajasthan","C Scheme",50700,33700,10],["Rajasthan","Jawahar Nagar",30900,17000,10],["Rajasthan","Kunhari",6700,4000,5],["Rajasthan","Panchsheel Nagar",22471,11235,8],["Rajasthan","Civil Lines",44940,19660,10]
+  ];
+
+  const DATA = RAW.map(function (row) {
+    return { State: row[0], Locality: row[1], Commercial: row[2], Residential: row[3], Prime_level: row[4] };
+  });
+
+  const STATE_OPTIONS = ["Bihar", "Rajasthan", "Madhya Pradesh", "Delhi", "Uttar Pradesh", "West Bengal"];
+  const STATE_ALIASES = {
+    "bihar": "Bihar",
+    "delhi": "Delhi",
+    "gurgaon": "Delhi",
+    "up": "Uttar Pradesh",
+    "uttar pradesh": "Uttar Pradesh",
+    "west bengal": "West Bengal",
+    "bengal": "West Bengal",
+    "mp": "Madhya Pradesh",
+    "madhya pradesh": "Madhya Pradesh",
+    "rajasthan": "Rajasthan"
+  };
+
+  const Storage = {
+    safeGet: function (key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    },
+    safeSet: function (key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    },
+    remove: function (key) {
+      localStorage.removeItem(key);
+    }
+  };
+
+  const History = {
+    KEY: "propscan.chat.history.v2",
+    load: function () { return Storage.safeGet(this.KEY, []); },
+    save: function (messages) { Storage.safeSet(this.KEY, messages); }
+  };
+
+  const Profile = {
+    PROFILE_KEY: "propscan.profile.v2",
+    PATTERN_KEY: "propscan.pattern.v2",
+    defaultProfile: {
+      state: "", intent: "", budget: 0, area: 0, shortlist: [],
+      recentLocalities: [], tone: "professional", rejectedLocalities: [], lastLeadScore: 0
+    },
+    defaultPattern: { queries: 0, states: {}, intents: {}, budgets: [], compared: [], viewedLocalities: {} },
+    loadProfile: function () { return Object.assign({}, this.defaultProfile, Storage.safeGet(this.PROFILE_KEY, this.defaultProfile)); },
+    saveProfile: function (profile) { Storage.safeSet(this.PROFILE_KEY, Object.assign({}, this.defaultProfile, profile)); },
+    loadPattern: function () { return Object.assign({}, this.defaultPattern, Storage.safeGet(this.PATTERN_KEY, this.defaultPattern)); },
+    savePattern: function (pattern) { Storage.safeSet(this.PATTERN_KEY, Object.assign({}, this.defaultPattern, pattern)); },
+    updateFromParsed: function (profile, parsed) {
+      if (parsed.state) profile.state = parsed.state;
+      if (parsed.intent && parsed.intent !== "investment") profile.intent = parsed.intent;
+      if (parsed.budget) profile.budget = parsed.budget;
+      if (parsed.area) profile.area = parsed.area;
+      this.saveProfile(profile);
+      return profile;
+    },
+    rememberLocality: function (profile, localityName) {
+      if (!localityName) return;
+      profile.recentLocalities = [localityName].concat(profile.recentLocalities.filter(function (x) { return x !== localityName; })).slice(0, 6);
+      this.saveProfile(profile);
+    },
+    toggleShortlist: function (profile, localityName, remove) {
+      if (!localityName) return profile.shortlist || [];
+      const shortlist = new Set(profile.shortlist || []);
+      if (remove) shortlist.delete(localityName); else shortlist.add(localityName);
+      profile.shortlist = Array.from(shortlist);
+      this.saveProfile(profile);
+      return profile.shortlist;
+    },
+    trackPattern: function (pattern, parsed) {
+      pattern.queries += 1;
+      if (parsed.state) pattern.states[parsed.state] = (pattern.states[parsed.state] || 0) + 1;
+      if (parsed.intent) pattern.intents[parsed.intent] = (pattern.intents[parsed.intent] || 0) + 1;
+      if (parsed.budget) pattern.budgets = pattern.budgets.concat(parsed.budget).slice(-8);
+      if (parsed.localityMatches && parsed.localityMatches.length) {
+        parsed.localityMatches.slice(0, 3).forEach(function (row) {
+          pattern.viewedLocalities[row.Locality] = (pattern.viewedLocalities[row.Locality] || 0) + 1;
+        });
+      }
+      if (parsed.compareTargets && parsed.compareTargets.length >= 2) {
+        pattern.compared = pattern.compared.concat([parsed.compareTargets.map(function (x) { return x.Locality; }).join(" vs ")]).slice(-6);
+      }
+      this.savePattern(pattern);
+      return pattern;
+    },
+    topKey: function (map) {
+      const entries = Object.entries(map || {}).sort(function (a, b) { return b[1] - a[1]; });
+      return entries.length ? entries[0][0] : "";
+    },
+    lastBudget: function (pattern) {
+      return pattern.budgets && pattern.budgets.length ? pattern.budgets[pattern.budgets.length - 1] : 0;
+    },
+    suggestionFromMemory: function (profile, pattern, moneyFn) {
+      const state = profile.state || this.topKey(pattern.states);
+      const intent = profile.intent || this.topKey(pattern.intents) || "investment";
+      const budget = profile.budget || this.lastBudget(pattern);
+      if (state && budget) return 'Try "' + state + ' ' + intent + ' under ' + moneyFn(budget) + '"';
+      if (state) return 'Try "top ' + intent + ' areas in ' + state + '"';
+      return 'Try "compare two localities for investment"';
+    }
+  };
+
+  const Parser = {
+    clean: function (text) {
+      return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    },
+    moneyValue: function (n) {
+      return "₹" + Number(n).toLocaleString("en-IN");
+    },
+    findState: function (query) {
+      const keys = Object.keys(STATE_ALIASES).sort(function (a, b) { return b.length - a.length; });
+      const match = keys.find(function (key) {
+        const re = new RegExp("\\b" + key.replace(/\s+/g, "\\s+") + "\\b", "i");
+        return re.test(query);
+      });
+      return match ? STATE_ALIASES[match] : "";
+    },
+    extractBudget: function (query) {
+      const matches = Array.from(query.matchAll(/(?:₹|rs\.?|inr)?\s*([\d,]+)\s*(lakh|lac|cr|crore|k)?/gi));
+      let best = 0;
+      matches.forEach(function (m) {
+        const after = query.slice(m.index + m[0].length, m.index + m[0].length + 12);
+        let n = Number(m[1].replace(/,/g, ""));
+        const unit = (m[2] || "").toLowerCase();
+        if (!unit && /sqft|sq ft|square/i.test(after)) return;
+        if (unit === "k") n *= 1000;
+        if (unit === "lakh" || unit === "lac") n *= 100000;
+        if (unit === "cr" || unit === "crore") n *= 10000000;
+        if (n > best) best = n;
+      });
+      return best > 1000 ? best : 0;
+    },
+    extractArea: function (query) {
+      const m = query.match(/([\d,]+)\s*(sqft|sq ft|square feet|square foot)/i);
+      return m ? Number(m[1].replace(/,/g, "")) : 0;
+    },
+    getIntent: function (query) {
+      if (/rental|tenant|yield/.test(query)) return "rental";
+      if (/premium|luxury|posh/.test(query)) return "premium";
+      if (/house|home|family|flat|apartment|residential/.test(query)) return "house";
+      if (/commercial|shop|office|business/.test(query)) return "commercial";
+      if (/budget|cheap|affordable/.test(query)) return "budget";
+      return "investment";
+    },
+    extractOfferedRate: function (query) {
+      const matches = Array.from(query.matchAll(/(?:₹|rs\.?|inr)?\s*([\d,]+)\s*(lakh|lac|cr|crore|k)?/gi));
+      let best = 0;
+      matches.forEach(function (m) {
+        let n = Number(m[1].replace(/,/g, ""));
+        const unit = (m[2] || "").toLowerCase();
+        if (unit === "k") n *= 1000;
+        if (unit === "lakh" || unit === "lac") n *= 100000;
+        if (unit === "cr" || unit === "crore") n *= 10000000;
+        if (n > best) best = n;
+      });
+      return best;
+    },
+    stopWords: function () {
+      return new Set(["best","top","areas","area","budget","cheap","affordable","commercial","residential","investment","invest","loan","emi","compare","versus","price","prices","state","locality","localities","for","under","below","above","need","want","show","tell","about","my","the","and","with","home","house","property"]);
+    },
+    meaningfulWords: function (text) {
+      const stop = this.stopWords();
+      return this.clean(text).split(" ").filter(function (w) {
+        return w && w.length > 2 && !stop.has(w) && !STATE_ALIASES[w];
+      });
+    },
+    editDistance: function (a, b) {
+      if (Math.abs(a.length - b.length) > 2) return 99;
+      const dp = Array.from({ length: a.length + 1 }, function () { return Array(b.length + 1).fill(0); });
+      for (let i = 0; i <= a.length; i += 1) dp[i][0] = i;
+      for (let j = 0; j <= b.length; j += 1) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i += 1) {
+        for (let j = 1; j <= b.length; j += 1) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[a.length][b.length];
+    },
+    wordMatches: function (a, b) {
+      if (a.length <= 3) return a === b;
+      return a.includes(b) || b.includes(a) || this.editDistance(a, b) <= (a.length <= 5 ? 1 : 2);
+    },
+    findLocalities: function (query) {
+      const compact = this.clean(query);
+      const direct = DATA.filter(function (row) {
+        return compact.includes(Parser.clean(row.Locality));
+      });
+      if (direct.length) return direct;
+      const words = this.meaningfulWords(compact);
+      if (!words.length) return [];
+      return DATA.filter(function (row) {
+        const locWords = Parser.clean(row.Locality).split(" ").filter(Boolean);
+        return locWords.length && locWords.every(function (word) {
+          return words.some(function (candidate) { return Parser.wordMatches(word, candidate); });
+        });
+      });
+    },
+    parseQuery: function (query) {
+      const text = String(query || "");
+      const lowered = text.toLowerCase();
+      let localityMatches = this.findLocalities(lowered);
+      const parsedState = this.findState(lowered);
+      if (parsedState && localityMatches.length > 1) {
+        const filteredByState = localityMatches.filter(function (row) { return row.State === parsedState; });
+        if (filteredByState.length) localityMatches = filteredByState;
+      }
+      return {
+        raw: text,
+        query: lowered,
+        state: parsedState,
+        budget: this.extractBudget(lowered),
+        area: this.extractArea(lowered),
+        intent: this.getIntent(lowered),
+        wantsLoan: /\b(loan|emi|mortgage)\b/.test(lowered),
+        wantsCompare: /\b(compare|vs|versus|better|which one|between)\b/.test(lowered),
+        wantsDeal: /\b(getting|offer|quoted|quote|deal|undervalued|overpriced|fair)\b/.test(lowered) && this.extractOfferedRate(lowered) > 0,
+        wantsReport: /\b(report|summary report|generate report)\b/.test(lowered),
+        wantsSummary: /\b(summary|overview|dashboard|state summary|market summary)\b/.test(lowered),
+        wantsShortlist: /\b(shortlist|saved|favorite|favourite)\b/.test(lowered),
+        wantsLead: /\b(lead|callback|dealer callback|contact me|call me)\b/.test(lowered),
+        wantsChecklist: /\b(checklist|documents|verify|registry|due diligence)\b/.test(lowered),
+        wantsOnboarding: /\b(start onboarding|onboarding|quiz)\b/.test(lowered),
+        wantsPrime10: /\b(prime 10|prime level 10|level 10)\b/.test(lowered),
+        wantsAffordable: /\b(affordable|cheap|budget|under|below)\b/.test(lowered),
+        wantsPremium: /\b(expensive|premium|costliest|luxury)\b/.test(lowered),
+        wantsInvestment: /\b(best investment|investment picks|best investment picks|investment options|top investment)\b/.test(lowered) || /\binvest|investment\b/.test(lowered),
+        localityMatches: localityMatches,
+        compareTargets: localityMatches.slice(0, 4),
+        offeredRate: this.extractOfferedRate(lowered)
+      };
+    }
+  };
+
+  const Scoring = {
+    safeCommercial: function (row) {
+      return row.Commercial > 0 ? row.Commercial : row.Residential;
+    },
+    investmentGap: function (row) {
+      return Math.max(0, this.safeCommercial(row) - row.Residential);
+    },
+    affordabilityScore: function (row, budget, area, key) {
+      if (!budget) return 0;
+      const rate = row[key];
+      if (!rate) return -3;
+      const estimated = area ? rate * area : rate;
+      const ratio = estimated / budget;
+      if (ratio <= 0.6) return 16;
+      if (ratio <= 1) return 12;
+      if (ratio <= 1.2) return 6;
+      return -12;
+    },
+    purposeScore: function (row, intent) {
+      if (intent === "house") return row.Prime_level * 4 - row.Residential / 7000;
+      if (intent === "commercial") return row.Prime_level * 4 + this.safeCommercial(row) / 18000;
+      if (intent === "budget") return row.Prime_level * 3 - row.Residential / 4500;
+      if (intent === "premium") return row.Prime_level * 5 + this.safeCommercial(row) / 22000;
+      if (intent === "rental") return row.Prime_level * 4 + this.safeCommercial(row) / 21000 - row.Residential / 12000;
+      return row.Prime_level * 4 + this.investmentGap(row) / 4500 - row.Residential / 14000;
+    },
+    statePreferenceBonus: function (row, profile) {
+      return profile.state && profile.state === row.State ? 7 : 0;
+    },
+    profileIntentBonus: function (intent, profile) {
+      return profile.intent && profile.intent === intent ? 4 : 0;
+    },
+    finalScore: function (row, context) {
+      const intent = context.intent || "investment";
+      const key = intent === "house" || intent === "budget" ? "Residential" : "Commercial";
+      return this.purposeScore(row, intent)
+        + this.affordabilityScore(row, context.budget, context.area, key)
+        + this.statePreferenceBonus(row, context.profile || {})
+        + this.profileIntentBonus(intent, context.profile || {})
+        + (row.Prime_level >= 9 ? 4 : 0);
+    },
+    confidence: function (row, intent) {
+      let score = 5.8 + row.Prime_level * 0.34;
+      if (intent === "commercial" && row.Commercial > 0) score += 0.7;
+      if (intent === "house") score += 0.5;
+      if (intent === "investment" && this.investmentGap(row) > 8000) score += 0.4;
+      return Math.max(5.8, Math.min(9.8, score)).toFixed(1);
+    },
+    shortReason: function (row, intent) {
+      if (intent === "house") return "good livability + resale confidence";
+      if (intent === "commercial") return "strong frontage and demand signal";
+      if (intent === "budget") return "affordable entry with workable prime score";
+      if (intent === "premium") return "high-end address with strong market depth";
+      return "strong commercial-residential spread for investment";
+    }
+  };
+
+  const Compare = {
+    compareRows: function (rows, intent) {
+      const scored = rows.map(function (row) {
+        return {
+          row: row,
+          investmentGap: Scoring.investmentGap(row),
+          confidence: Scoring.confidence(row, intent)
+        };
+      });
+      const best = scored.slice().sort(function (a, b) {
+        return Scoring.finalScore(b.row, { intent: intent, profile: {} }) - Scoring.finalScore(a.row, { intent: intent, profile: {} });
+      })[0];
+      return { rows: scored, best: best ? best.row : null, intent: intent };
+    },
+    stateSummary: function (data, moneyFn) {
+      const states = Array.from(new Set(data.map(function (row) { return row.State; })));
+      return states.map(function (state) {
+        const rows = data.filter(function (row) { return row.State === state; });
+        const commercialRows = rows.filter(function (row) { return row.Commercial > 0; });
+        const avgCommercial = Math.round(commercialRows.reduce(function (sum, row) { return sum + row.Commercial; }, 0) / commercialRows.length);
+        const avgResidential = Math.round(rows.reduce(function (sum, row) { return sum + row.Residential; }, 0) / rows.length);
+        return {
+          state: state,
+          count: rows.length,
+          avgCommercial: moneyFn(avgCommercial),
+          avgResidential: moneyFn(avgResidential),
+          prime10: rows.filter(function (row) { return row.Prime_level === 10; }).length
+        };
+      });
+    }
+  };
+
+  const Ranking = {
+    filterRows: function (parsed) {
+      let rows = parsed.state ? DATA.filter(function (row) { return row.State === parsed.state; }) : DATA.slice();
+      if (parsed.wantsPrime10) rows = rows.filter(function (row) { return row.Prime_level === 10; });
+      if (parsed.wantsAffordable && parsed.budget) {
+        const key = parsed.intent === "house" || parsed.intent === "budget" ? "Residential" : "Commercial";
+        rows = rows.filter(function (row) { return row[key] > 0 && row[key] <= parsed.budget; });
+      }
+      return rows;
+    },
+    rankRows: function (parsed, profile) {
+      const rows = this.filterRows(parsed);
+      return rows.map(function (row) {
+        return {
+          row: row,
+          score: Scoring.finalScore(row, {
+            intent: parsed.intent,
+            budget: parsed.budget,
+            area: parsed.area,
+            profile: profile
+          }),
+          confidence: Scoring.confidence(row, parsed.intent),
+          gap: Scoring.investmentGap(row),
+          reason: Scoring.shortReason(row, parsed.intent)
+        };
+      }).sort(function (a, b) {
+        return b.score - a.score || b.gap - a.gap || b.row.Prime_level - a.row.Prime_level;
+      });
+    },
+    topByState: function (state, limit) {
+      return DATA
+        .filter(function (row) { return row.State === state; })
+        .sort(function (a, b) {
+          return b.Prime_level - a.Prime_level || b.Commercial - a.Commercial || b.Residential - a.Residential;
+        })
+        .slice(0, limit || 6);
+    }
+  };
+
+  const Lead = {
+    scoreLead: function (parsed, profile) {
+      let score = 20;
+      if (parsed.budget) score += 18;
+      if (parsed.state) score += 12;
+      if (parsed.localityMatches.length) score += 15;
+      if (parsed.wantsCompare) score += 12;
+      if (parsed.wantsLead) score += 22;
+      if (profile.shortlist && profile.shortlist.length) score += Math.min(16, profile.shortlist.length * 4);
+      if (parsed.intent === "investment" || parsed.intent === "commercial") score += 6;
+      score = Math.min(100, score);
+      return { score: score, temperature: score >= 75 ? "hot" : score >= 50 ? "warm" : "cold" };
+    },
+    summary: function (parsed, profile, moneyFn) {
+      const lead = this.scoreLead(parsed, profile);
+      return {
+        lead: lead,
+        text: "Lead score: " + lead.score + "/100 (" + lead.temperature + "). Budget: " +
+          (parsed.budget ? moneyFn(parsed.budget) : "not fixed") + ", state: " +
+          (parsed.state || profile.state || "not fixed") + ", purpose: " + (parsed.intent || profile.intent || "investment") + "."
+      };
+    }
+  };
+
+  const UI = {
+    escapeHtml: function (text) {
+      return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    },
+    lineBreaks: function (text) {
+      return this.escapeHtml(text).replace(/\n/g, "<br>");
+    },
+    welcomeMarkup: function (payload, featuredMarkup) {
+      return '<div class="welcome-card"><strong>' + this.escapeHtml(payload.text) + '</strong><p>' +
+        this.escapeHtml(payload.body) + '</p><div class="welcome-list">' +
+        payload.examples.map(function (item) { return "• " + UI.escapeHtml(item); }).join("<br>") +
+        '</div>' + (payload.memoryHint ? '<p>' + this.escapeHtml(payload.memoryHint) + '</p>' : "") +
+        '</div>' + featuredMarkup;
+    },
+    featuredSectionMarkup: function () {
+      return '<div class="panel"><div class="featured-controls panel-title"><strong id="featuredTitle">Top Localities in Bihar</strong>' +
+        '<button class="panel-link" type="button" data-action="toggle-featured">View all ›</button></div>' +
+        '<div class="featured-selector" id="featuredSelector" hidden><label for="featuredState">State</label>' +
+        '<select id="featuredState" class="dropdown-select">' +
+        STATE_OPTIONS.map(function (state) { return '<option value="' + UI.escapeHtml(state) + '">' + UI.escapeHtml(state) + '</option>'; }).join("") +
+        '</select></div><div class="locality-stack" id="featuredLocalities"></div></div>';
+    },
+    messageWrapper: function (role, inner, timestamp) {
+      return '<div class="msg ' + role + '"><div class="avatar ' + role + '">' + (role === "ai" ? "AI" : "YOU") + '</div><div class="bubble">' +
+        '<div class="message-title"><strong>' + (role === "ai" ? "PropScan Advisor" : "You") + '</strong><span>' + this.escapeHtml(timestamp || "") + '</span></div>' +
+        inner + '</div></div>';
+    },
+    rankedCards: function (cards) {
+      return '<div class="locality-stack">' + cards.map(function (card, index) {
+        return '<div class="locality-card"><div class="locality-thumb"></div><div class="locality-head"><div class="locality-title">' +
+          '<div class="locality-index">' + (index + 1) + '</div><div><h4>' + UI.escapeHtml(card.name) + '</h4><p>' + UI.escapeHtml(card.state) + '</p></div></div>' +
+          '<span class="prime-badge ' + (card.prime >= 9 ? "high" : "") + '">Prime ' + card.prime + '/10</span></div>' +
+          '<div class="locality-meta"><div><span>Commercial</span><strong>' + UI.escapeHtml(card.commercial) + '</strong></div>' +
+          '<div><span>Residential</span><strong>' + UI.escapeHtml(card.residential) + '</strong></div>' +
+          '<div><span>Why it fits</span><strong>' + UI.escapeHtml(card.reason) + '</strong></div></div></div>';
+      }).join("") + '</div>';
+    },
+    summaryRows: function (rows) {
+      return '<div class="summary-grid">' + rows.map(function (row) {
+        return '<div class="summary-row"><div><span>State</span><strong>' + UI.escapeHtml(row.state) + '</strong></div>' +
+          '<div class="summary-side"><span>' + row.count + ' localities · Prime 10: ' + row.prime10 + '</span><strong>' +
+          UI.escapeHtml(row.avgCommercial) + ' C | ' + UI.escapeHtml(row.avgResidential) + ' R</strong></div></div>';
+      }).join("") + '</div>';
+    },
+    compareTable: function (rows) {
+      return '<div class="table-wrap"><table><thead><tr><th>Locality</th><th>Commercial</th><th>Residential</th><th>Prime</th><th>Confidence</th></tr></thead><tbody>' +
+        rows.map(function (row) {
+          return '<tr><td>' + UI.escapeHtml(row.locality) + '</td><td>' + UI.escapeHtml(row.commercial) + '</td><td>' + UI.escapeHtml(row.residential) + '</td><td>' + UI.escapeHtml(row.prime) + '</td><td>' + UI.escapeHtml(row.confidence) + '</td></tr>';
+        }).join("") + '</tbody></table></div>';
+    },
+    dealMarkup: function (payload) {
+      return '<div class="assistant-copy">' + this.escapeHtml(payload.title) + '</div><div class="panel" style="padding:10px 10px 12px;">' +
+        '<div class="panel-title"><strong>' + this.escapeHtml(payload.title) + '</strong><span class="tag ' + payload.verdictTone + '">' + this.escapeHtml(payload.verdict) + '</span></div>' +
+        '<div class="deal-grid">' + payload.metrics.map(function (item) {
+          return '<div class="metric-cell ' + (item.className || "") + '"><span>' + UI.escapeHtml(item.label) + '</span><strong class="' + (item.className || "") + '">' + UI.escapeHtml(item.value) + '</strong></div>';
+        }).join("") + '</div></div>';
+    },
+    leadForm: function (payload) {
+      return '<div class="assistant-copy">' + this.escapeHtml(payload.body) + '</div><div class="lead-form">' +
+        '<input id="leadName" placeholder="Your name"><input id="leadPhone" placeholder="Phone number">' +
+        '<textarea id="leadNeed" placeholder="Need, e.g. Bihar investment under 50 lakh"></textarea>' +
+        '<button class="save-lead-btn" type="button" data-action="save-lead">Save Callback Request</button></div>';
+    },
+    renderPayload: function (payload) {
+      if (payload.kind === "welcome") return this.welcomeMarkup(payload, this.featuredSectionMarkup());
+      if (payload.kind === "deal") return this.dealMarkup(payload);
+      if (payload.kind === "ranked") {
+        return '<div class="assistant-copy"><strong>' + this.escapeHtml(payload.title) + '</strong><br>' +
+          this.escapeHtml(payload.subtitle || "") + '</div>' + this.rankedCards(payload.cards) +
+          (payload.followup ? '<div class="assistant-copy" style="margin-top:8px;">' + this.escapeHtml(payload.followup) + '</div>' : "");
+      }
+      if (payload.kind === "dashboard") {
+        return '<div class="summary-panel"><div class="panel-title"><strong>' + this.escapeHtml(payload.title) + '</strong><span>Live data summary</span></div>' +
+          this.summaryRows(payload.summaryRows) + (payload.insight ? '<div class="assistant-copy" style="margin-top:10px;">' + this.escapeHtml(payload.insight) + '</div>' : "") + '</div>';
+      }
+      if (payload.kind === "compare") {
+        return '<div class="assistant-copy"><strong>' + this.escapeHtml(payload.title) + '</strong></div>' +
+          this.compareTable(payload.table) + (payload.verdict ? '<div class="assistant-copy" style="margin-top:8px;">' + this.escapeHtml(payload.verdict) + '</div>' : "");
+      }
+      if (payload.kind === "lead") return this.leadForm(payload);
+      return '<div class="assistant-copy"><strong>' + this.escapeHtml(payload.title || "PropScan Advisor") + '</strong><br>' + this.lineBreaks(payload.body || "") + '</div>';
+    },
+    renderMessage: function (message) {
+      const time = message.time || "";
+      if (message.role === "system" && message.payload.kind === "welcome") return message.payload ? this.renderPayload(message.payload) : "";
+      if (message.role === "user") return this.messageWrapper("user", '<div class="assistant-copy">' + this.lineBreaks(message.text) + '</div>', time);
+      return this.messageWrapper("ai", this.renderPayload(message.payload), time);
+    }
+  };
+
+  const AI = {
+    shortlistRows: function (profile) {
+      return (profile.shortlist || []).map(function (name) {
+        return DATA.find(function (row) { return row.Locality === name; });
+      }).filter(Boolean);
+    },
+    topMemoryState: function (pattern, profile) {
+      return profile.state || Profile.topKey(pattern.states) || "";
+    },
+    topMemoryIntent: function (pattern, profile) {
+      return profile.intent || Profile.topKey(pattern.intents) || "investment";
+    },
+    memoryBudget: function (pattern, profile) {
+      return profile.budget || Profile.lastBudget(pattern) || 0;
+    },
+    welcomeReply: function (profile, pattern, suggestion) {
+      return {
+        kind: "welcome",
+        text: "Welcome to PropScan AI - your real estate advisor.",
+        body: "I scan market data, detect undervalued deals, and guide your decisions with confidence scores.",
+        examples: ["Best areas under Rs 30,000", "Compare Delhi vs Gurgaon", "Loan 50 lakh EMI"],
+        memoryHint: profile.state || profile.budget ? "I already remember some of your preferences. " + suggestion : ""
+      };
+    },
+    dashboardReply: function (profile) {
+      const states = Compare.stateSummary(DATA, Parser.moneyValue);
+      const bestInvest = Ranking.rankRows(Parser.parseQuery("best investment options"), profile).slice(0, 1)[0];
+      return {
+        kind: "dashboard",
+        title: "Market Dashboard",
+        summaryRows: states.slice(0, 5),
+        insight: bestInvest ? "Best investment signal right now: " + bestInvest.row.Locality + ", " + bestInvest.row.State + "." : ""
+      };
+    },
+    dealReply: function (parsed, row) {
+      const market = parsed.intent === "commercial" ? row.Commercial : row.Residential;
+      const diff = ((parsed.offeredRate - market) / market) * 100;
+      const verdict = diff <= -8 ? "Undervalued" : diff <= 8 ? "Fair Value" : "Overpriced";
+      return {
+        kind: "deal",
+        title: row.Locality + " deal analyzer",
+        verdict: verdict,
+        verdictTone: diff <= -8 ? "good" : diff <= 8 ? "warn" : "bad",
+        metrics: [
+          { label: "Offer Price", value: Parser.moneyValue(parsed.offeredRate), className: "price" },
+          { label: "Market Price", value: Parser.moneyValue(market) },
+          { label: "Gap", value: Math.round(diff) + "%", className: diff <= 0 ? "positive" : "negative" },
+          { label: "Verdict", value: verdict },
+          { label: "Action", value: diff <= -8 ? "Move fast, verify docs" : diff <= 8 ? "Negotiate slightly" : "Push back hard" },
+          { label: "Confidence", value: "9.2/10", className: "positive" }
+        ]
+      };
+    },
+    rankingReply: function (parsed, profile, customTitle, customSubtitle, customFollowup) {
+      const ranked = Ranking.rankRows(parsed, profile).slice(0, 6);
+      if (!ranked.length) {
+        return { kind: "text", title: "No strong matches", body: "I could not find a solid match for that filter. Try a wider budget, another state, or tell me your property size." };
+      }
+      return {
+        kind: "ranked",
+        title: customTitle || ((parsed.wantsInvestment ? "Best investment picks" : parsed.wantsAffordable ? "Affordable picks" : "Top recommendations") + (parsed.state ? " in " + parsed.state : "")),
+        subtitle: customSubtitle || "Ranked using prime score, affordability, commercial-residential spread, and your past preferences.",
+        cards: ranked.map(function (item) {
+          return {
+            name: item.row.Locality,
+            state: item.row.State,
+            commercial: item.row.Commercial ? Parser.moneyValue(item.row.Commercial) + "/sqft" : "N/A",
+            residential: Parser.moneyValue(item.row.Residential) + "/sqft",
+            prime: item.row.Prime_level,
+            reason: item.reason
+          };
+        }),
+        followup: customFollowup || ("My pick: " + ranked[0].row.Locality + " because it gives the strongest " + ranked[0].reason + ".")
+      };
+    },
+    compareReply: function (parsed) {
+      if (parsed.compareTargets.length < 2) {
+        return { kind: "text", title: "Need two places", body: "Tell me two localities or two states to compare, like: compare Bailey Road vs Kankarbagh." };
+      }
+      const result = Compare.compareRows(parsed.compareTargets, parsed.intent);
+      return {
+        kind: "compare",
+        title: "Comparison",
+        table: result.rows.map(function (item) {
+          return {
+            locality: item.row.Locality + ", " + item.row.State,
+            commercial: item.row.Commercial ? Parser.moneyValue(item.row.Commercial) : "N/A",
+            residential: Parser.moneyValue(item.row.Residential),
+            prime: item.row.Prime_level + "/10",
+            confidence: item.confidence + "/10"
+          };
+        }),
+        verdict: result.best ? result.best.Locality + " looks strongest overall for " + parsed.intent + "." : ""
+      };
+    },
+    localityChoiceReply: function (parsed) {
+      const result = Compare.compareRows(parsed.compareTargets, parsed.intent);
+      return {
+        kind: "compare",
+        title: "Locality choice",
+        table: result.rows.map(function (item) {
+          return {
+            locality: item.row.Locality + ", " + item.row.State,
+            commercial: item.row.Commercial ? Parser.moneyValue(item.row.Commercial) : "N/A",
+            residential: Parser.moneyValue(item.row.Residential),
+            prime: item.row.Prime_level + "/10",
+            confidence: item.confidence + "/10"
+          };
+        }),
+        verdict: result.best ? "If I had to choose between these, I would lean toward " + result.best.Locality + " for " + parsed.intent + "." : ""
+      };
+    },
+    localityDetailReply: function (row, parsed) {
+      return {
+        kind: "text",
+        title: row.Locality + ", " + row.State,
+        body: "Commercial: " + (row.Commercial ? Parser.moneyValue(row.Commercial) : "N/A") + "\nResidential: " + Parser.moneyValue(row.Residential) + "\nPrime: " + row.Prime_level + "/10\n\nThis locality is useful for " + parsed.intent + " because it has a " + row.Prime_level + "/10 prime score."
+      };
+    },
+    loanReply: function (parsed) {
+      const rateMatch = parsed.query.match(/\b(\d+(?:\.\d+)?)\s*(%|percent)\b/i);
+      const yearMatch = parsed.query.match(/\b(\d+(?:\.\d+)?)\s*(year|years|yr|yrs)\b/i);
+      if (!parsed.budget || !rateMatch || !yearMatch) {
+        return { kind: "text", title: "EMI planner", body: "Send loan like this: loan 50 lakh 9 percent 20 years. I will calculate a rough EMI and affordability view." };
+      }
+      const rate = Number(rateMatch[1]);
+      const years = Number(yearMatch[1]);
+      const monthly = rate / 12 / 100;
+      const months = years * 12;
+      const emi = parsed.budget * monthly * Math.pow(1 + monthly, months) / (Math.pow(1 + monthly, months) - 1);
+      return {
+        kind: "text",
+        title: "EMI estimate",
+        body: "Loan: " + Parser.moneyValue(parsed.budget) + " | Rate: " + rate + "% | Tenure: " + years + " years\nApprox EMI: " + Parser.moneyValue(Math.round(emi)) + "/month\nSuggested household income: " + Parser.moneyValue(Math.round(emi / 0.4)) + "/month if EMI is 40% of income."
+      };
+    },
+    shortlistReply: function (profile) {
+      const rows = this.shortlistRows(profile);
+      if (!rows.length) return { kind: "text", title: "Shortlist", body: "Your shortlist is empty. Save a locality first or ask me to recommend one." };
+      return {
+        kind: "ranked",
+        title: "Your shortlist",
+        subtitle: "Saved from previous chats on this device.",
+        cards: rows.map(function (row) {
+          return {
+            name: row.Locality,
+            state: row.State,
+            commercial: row.Commercial ? Parser.moneyValue(row.Commercial) + "/sqft" : "N/A",
+            residential: Parser.moneyValue(row.Residential) + "/sqft",
+            prime: row.Prime_level,
+            reason: "saved for follow-up"
+          };
+        }),
+        followup: "You can ask: compare my shortlist, remove Bailey Road, or generate report."
+      };
+    },
+    leadReply: function (parsed, profile) {
+      const info = Lead.summary(parsed, profile, Parser.moneyValue);
+      return { kind: "lead", title: "Dealer Callback", body: info.text, temperature: info.lead.temperature, score: info.lead.score };
+    },
+    profileReply: function (profile, pattern) {
+      return {
+        kind: "text",
+        title: "Advisor memory",
+        body: "State: " + (profile.state || "not fixed") + "\nPurpose: " + (profile.intent || "not fixed") + "\nBudget: " + (profile.budget ? Parser.moneyValue(profile.budget) : "not fixed") + "\nFrequent state: " + (Profile.topKey(pattern.states) || "not enough history") + "\nFrequent purpose: " + (Profile.topKey(pattern.intents) || "not enough history")
+      };
+    },
+    checklistReply: function () {
+      return { kind: "text", title: "Buyer checklist", body: "1. Verify title chain and owner identity\n2. Check registry, mutation, and tax receipts\n3. Confirm road width, drainage, parking, and approach road\n4. Compare final rate with nearby transactions\n5. Pay token only after written terms and document check" };
+    },
+    onboardingReply: function () {
+      return { kind: "text", title: "Let me match you properly", body: "Send your requirement in one line like:\nBihar, 50 lakh, 1000 sqft, investment\nor\nDelhi, family house, 3 crore, 1400 sqft" };
+    },
+    isVagueDecisionQuery: function (query) {
+      return /\b(what should i choose|what should i do|what should i buy|which should i choose|which one should i choose|suggest me|recommend me|guide me|help me choose|what do you suggest|what is best for me|what should i select)\b/.test(query)
+        || /\bwhat should i\b/.test(query)
+        || /\bwhich should i\b/.test(query)
+        || /\bschoose\b/.test(query)
+        || ((/\b(choose|suggest|recommend|guide|confused|help)\b/.test(query)) && query.trim().split(/\s+/).length <= 7);
+    },
+    contextualDecisionReply: function (profile, pattern) {
+      const inferred = Parser.parseQuery("");
+      inferred.state = this.topMemoryState(pattern, profile);
+      inferred.intent = this.topMemoryIntent(pattern, profile);
+      inferred.budget = this.memoryBudget(pattern, profile);
+      inferred.wantsInvestment = inferred.intent === "investment";
+      inferred.wantsAffordable = inferred.intent === "budget";
+      inferred.wantsPremium = inferred.intent === "premium";
+      return this.rankingReply(
+        inferred,
+        profile,
+        "What I would choose for you",
+        "Using your past chat memory" + (inferred.state ? " in " + inferred.state : "") + (inferred.budget ? " around " + Parser.moneyValue(inferred.budget) : "") + ".",
+        "My current pick is based on your past interest pattern. If you want, next ask me: compare options, check EMI, or tell me house vs investment."
+      );
+    },
+    clarifierReply: function (profile, pattern) {
+      const state = this.topMemoryState(pattern, profile);
+      const budget = this.memoryBudget(pattern, profile);
+      const intent = this.topMemoryIntent(pattern, profile);
+      const hints = [];
+      if (state) hints.push("You often explore " + state + ".");
+      if (budget) hints.push("Your remembered budget is around " + Parser.moneyValue(budget) + ".");
+      if (intent) hints.push("Your likely purpose is " + intent + ".");
+      return {
+        kind: "text",
+        title: "Let me narrow it properly",
+        body: (hints.join(" ") || "I can guide you properly.") + "\nTell me your state, budget, or purpose in one line.\nExample: Bihar under 50 lakh for investment."
+      };
+    },
+    softFallbackReply: function (suggestion) {
+      return {
+        kind: "text",
+        title: "I can help with that",
+        body: "Tell me either your state, budget, or purpose and I will turn it into a recommendation.\n\nExamples:\nBihar under 50 lakh\nDelhi for premium house\nCompare Delhi vs Uttar Pradesh\n\n" + suggestion
+      };
+    },
+    analyze: function (query, profile, pattern) {
+      const parsed = Parser.parseQuery(query);
+      const suggestion = Profile.suggestionFromMemory(profile, pattern, Parser.moneyValue);
+      if (!query) return this.welcomeReply(profile, pattern, suggestion);
+      if (/\b(my profile|what do you remember|memory)\b/.test(parsed.query)) return this.profileReply(profile, pattern);
+      if (parsed.compareTargets.length >= 2 && (parsed.wantsCompare || /\b(choose|between|which|better)\b/.test(parsed.query))) {
+        return this.localityChoiceReply(parsed);
+      }
+      if (parsed.localityMatches.length === 1 && !parsed.wantsCompare) return this.localityDetailReply(parsed.localityMatches[0], parsed);
+      if (this.isVagueDecisionQuery(parsed.query)) {
+        const hasMemory = this.topMemoryState(pattern, profile) || this.memoryBudget(pattern, profile) || this.topMemoryIntent(pattern, profile);
+        return hasMemory ? this.contextualDecisionReply(profile, pattern) : this.clarifierReply(profile, pattern);
+      }
+      if (parsed.wantsOnboarding) return this.onboardingReply();
+      if (parsed.wantsLoan) return this.loanReply(parsed);
+      if (parsed.wantsLead) return this.leadReply(parsed, profile);
+      if (parsed.wantsChecklist) return this.checklistReply();
+      if (parsed.wantsShortlist && !/\b(save|remove|delete)\b/.test(parsed.query)) return this.shortlistReply(profile);
+      if (parsed.wantsSummary) return this.dashboardReply(profile);
+      if (parsed.wantsCompare) return this.compareReply(parsed);
+      if (parsed.wantsDeal && parsed.localityMatches.length) return this.dealReply(parsed, parsed.localityMatches[0]);
+      if (parsed.wantsInvestment || parsed.wantsAffordable || parsed.wantsPremium || parsed.localityMatches.length || parsed.state || parsed.budget) return this.rankingReply(parsed, profile);
+      return this.softFallbackReply(suggestion);
+    }
+  };
+
+  const App = {
+    leadsKey: "propscan.leads.v2",
+    profile: Profile.loadProfile(),
+    pattern: Profile.loadPattern(),
+    chat: document.getElementById("chat"),
+    input: document.getElementById("messageInput"),
+    sendBtn: document.getElementById("sendBtn"),
+    quickChips: document.getElementById("quickChips"),
+    memoryRibbon: document.getElementById("memoryRibbon"),
+    nowLabel: function () {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    },
+    baseChips: function () {
+      return [
+        { label: "Investment picks", query: "best investment options" },
+        { label: "Compare shortlist", query: "compare my shortlist" },
+        { label: "EMI planner", query: "loan 50 lakh 9 percent 20 years" },
+        { label: "Dealer callback", query: "lead callback" },
+        { label: "State summary", query: "dashboard" }
+      ];
+    },
+    renderChips: function () {
+      const suggestion = Profile.suggestionFromMemory(this.profile, this.pattern, Parser.moneyValue);
+      const personalized = suggestion ? [{ label: "Suggested for you", query: suggestion.replace(/^Try "/, "").replace(/"$/, "") }] : [];
+      this.quickChips.innerHTML = personalized.concat(this.baseChips()).map(function (chip) {
+        return '<button class="chip" type="button" data-query="' + UI.escapeHtml(chip.query) + '">' + UI.escapeHtml(chip.label) + '</button>';
+      }).join("");
+    },
+    renderMemoryRibbon: function () {
+      const state = this.profile.state || Profile.topKey(this.pattern.states);
+      const intent = this.profile.intent || Profile.topKey(this.pattern.intents);
+      const budget = this.profile.budget || Profile.lastBudget(this.pattern);
+      if (!state && !intent && !budget) {
+        this.memoryRibbon.hidden = true;
+        this.memoryRibbon.innerHTML = "";
+        return;
+      }
+      this.memoryRibbon.hidden = false;
+      this.memoryRibbon.innerHTML = "I remember: " + [state || null, intent || null, budget ? Parser.moneyValue(budget) : null].filter(Boolean).join(" · ");
+    },
+    saveMessages: function (messages) {
+      History.save(messages);
+    },
+    loadMessages: function () {
+      return History.load();
+    },
+    renderAll: function () {
+      const messages = this.loadMessages();
+      this.chat.innerHTML = messages.map(function (message) { return UI.renderMessage(message); }).join("");
+      this.renderFeaturedLocalities(document.getElementById("featuredState")?.value || "Bihar");
+      this.renderChips();
+      this.renderMemoryRibbon();
+      this.scrollBottom();
+    },
+    ensureWelcome: function () {
+      const messages = this.loadMessages();
+      if (messages.length) return;
+      const welcome = { role: "system", payload: AI.analyze("", this.profile, this.pattern), time: this.nowLabel() };
+      this.saveMessages([welcome]);
+    },
+    pushMessage: function (message) {
+      const messages = this.loadMessages();
+      messages.push(message);
+      this.saveMessages(messages.slice(-80));
+    },
+    scrollBottom: function () {
+      setTimeout(() => { this.chat.scrollTop = this.chat.scrollHeight; }, 30);
+    },
+    resizeInput: function () {
+      this.input.style.height = "auto";
+      this.input.style.height = Math.min(this.input.scrollHeight, 120) + "px";
+    },
+    typingMessage: function () {
+      return '<div class="msg ai" id="typingIndicator"><div class="avatar ai">AI</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div></div>';
+    },
+    showTyping: function () {
+      if (document.getElementById("typingIndicator")) return;
+      this.chat.insertAdjacentHTML("beforeend", this.typingMessage());
+      this.scrollBottom();
+    },
+    hideTyping: function () {
+      const node = document.getElementById("typingIndicator");
+      if (node) node.remove();
+    },
+    renderFeaturedLocalities: function (state) {
+      const host = document.getElementById("featuredLocalities");
+      const title = document.getElementById("featuredTitle");
+      const select = document.getElementById("featuredState");
+      if (!host || !title) return;
+      const rows = Ranking.topByState(state || "Bihar", 6);
+      title.textContent = "Top Localities in " + (state || "Bihar");
+      if (select && select.value !== state) select.value = state || "Bihar";
+      host.innerHTML = rows.map(function (row, index) {
+        return '<div class="locality-card"><div class="locality-thumb"></div><div class="locality-head"><div class="locality-title"><div class="locality-index">' + (index + 1) + '</div><div><h4>' + UI.escapeHtml(row.Locality) + '</h4><p>' + UI.escapeHtml(row.State) + '</p></div></div><span class="prime-badge ' + (row.Prime_level >= 9 ? "high" : "") + '">Prime ' + row.Prime_level + '/10</span></div><div class="locality-meta"><div><span>Commercial</span><strong>' + (row.Commercial ? Parser.moneyValue(row.Commercial) + '/sqft' : 'N/A') + '</strong></div><div><span>Residential</span><strong>' + Parser.moneyValue(row.Residential) + '/sqft</strong></div></div></div>';
+      }).join("");
+    },
+    saveLead: function () {
+      const lead = {
+        name: document.getElementById("leadName")?.value.trim() || "",
+        phone: document.getElementById("leadPhone")?.value.trim() || "",
+        need: document.getElementById("leadNeed")?.value.trim() || "",
+        time: new Date().toLocaleString()
+      };
+      if (!lead.name || !lead.phone || !lead.need) {
+        alert("Fill name, phone number, and requirement.");
+        return;
+      }
+      const leads = Storage.safeGet(this.leadsKey, []);
+      leads.push(lead);
+      Storage.safeSet(this.leadsKey, leads);
+      this.pushMessage({
+        role: "ai",
+        payload: { kind: "text", title: "Callback saved", body: "Your callback request has been saved on this device.\nName: " + lead.name + "\nNeed: " + lead.need },
+        time: this.nowLabel()
+      });
+      this.renderAll();
+    },
+    handleQuery: async function (rawQuery) {
+      const query = String(rawQuery || "").trim();
+      if (!query) return;
+      const parsed = Parser.parseQuery(query);
+      this.pattern = Profile.trackPattern(this.pattern, parsed);
+      this.profile = Profile.updateFromParsed(this.profile, parsed);
+      if (parsed.localityMatches.length) Profile.rememberLocality(this.profile, parsed.localityMatches[0].Locality);
+
+      this.pushMessage({ role: "user", text: query, time: this.nowLabel() });
+      this.renderAll();
+      this.showTyping();
+      await new Promise(function (resolve) { setTimeout(resolve, 280); });
+
+      if (/\bsave\b/.test(parsed.query) && parsed.localityMatches.length) {
+        Profile.toggleShortlist(this.profile, parsed.localityMatches[0].Locality, false);
+        this.pushMessage({ role: "ai", payload: { kind: "text", title: "Saved", body: parsed.localityMatches[0].Locality + " added to your shortlist." }, time: this.nowLabel() });
+      } else if (/\b(remove|delete)\b/.test(parsed.query) && parsed.localityMatches.length) {
+        Profile.toggleShortlist(this.profile, parsed.localityMatches[0].Locality, true);
+        this.pushMessage({ role: "ai", payload: { kind: "text", title: "Removed", body: parsed.localityMatches[0].Locality + " removed from your shortlist." }, time: this.nowLabel() });
+      } else {
+        const reply = AI.analyze(query, this.profile, this.pattern);
+        this.pushMessage({ role: "ai", payload: reply, time: this.nowLabel() });
+      }
+
+      this.profile.lastLeadScore = Lead.scoreLead(parsed, this.profile).score;
+      Profile.saveProfile(this.profile);
+      this.hideTyping();
+      this.renderAll();
+    },
+    delegateClicks: function (event) {
+      const queryButton = event.target.closest("[data-query]");
+      if (queryButton) {
+        this.handleQuery(queryButton.getAttribute("data-query"));
+        return;
+      }
+      const action = event.target.getAttribute("data-action");
+      if (!action) return;
+      if (action === "toggle-featured") {
+        const selector = document.getElementById("featuredSelector");
+        if (selector) selector.hidden = !selector.hidden;
+        return;
+      }
+      if (action === "save-lead") {
+        this.saveLead();
+        return;
+      }
+      if (action === "show-how") {
+        this.handleQuery("dashboard");
+      }
+    },
+    bindEvents: function () {
+      this.sendBtn.addEventListener("click", () => {
+        this.handleQuery(this.input.value);
+        this.input.value = "";
+        this.resizeInput();
+      });
+      this.input.addEventListener("input", () => this.resizeInput());
+      this.input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          this.sendBtn.click();
+        }
+      });
+      document.addEventListener("click", (event) => this.delegateClicks(event));
+      document.addEventListener("change", (event) => {
+        if (event.target && event.target.id === "featuredState") this.renderFeaturedLocalities(event.target.value);
+      });
+    },
+    init: function () {
+      this.ensureWelcome();
+      this.bindEvents();
+      this.renderAll();
+    }
+  };
+
+  App.init();
+})();
+  </script>
+</body>
+</html>
