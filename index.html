@@ -885,6 +885,12 @@ th {
       const m = query.match(/([\d,]+)\s*(sqft|sq ft|square feet|square foot)/i);
       return m ? Number(m[1].replace(/,/g, "")) : 0;
     },
+    extractRequestedCount: function (query) {
+      const match = query.match(/\b(?:top|best|show)\s*(\d{1,2})\b/i) || query.match(/\b(\d{1,2})\s*(?:localities|locations|areas|picks|options)\b/i);
+      if (!match) return 0;
+      const count = Number(match[1]);
+      return count > 0 ? Math.min(count, DATA.length) : 0;
+    },
     getIntent: function (query) {
       if (/rental|tenant|yield/.test(query)) return "rental";
       if (/premium|luxury|posh/.test(query)) return "premium";
@@ -907,7 +913,7 @@ th {
       return best;
     },
     stopWords: function () {
-      return new Set(["best","top","areas","area","budget","cheap","affordable","commercial","residential","investment","invest","loan","emi","compare","versus","price","prices","state","locality","localities","for","under","below","above","need","want","show","tell","about","my","the","and","with","home","house","property"]);
+      return new Set(["best","top","areas","area","budget","cheap","affordable","commercial","residential","investment","invest","loan","emi","compare","versus","price","prices","state","locality","localities","for","under","below","above","need","want","show","tell","about","my","the","and","with","home","house","property","why","good","worth","safe","future","should","buy","final","is","it"]);
     },
     meaningfulWords: function (text) {
       const stop = this.stopWords();
@@ -947,6 +953,25 @@ th {
         });
       });
     },
+    bestLocalityMatch: function (query) {
+      const words = this.meaningfulWords(query);
+      if (!words.length) return null;
+      const scored = DATA.map(function (row) {
+        const locWords = Parser.clean(row.Locality).split(" ").filter(Boolean);
+        const matched = locWords.reduce(function (sum, word) {
+          return sum + (words.some(function (candidate) { return Parser.wordMatches(word, candidate); }) ? 1 : 0);
+        }, 0);
+        const score = locWords.length ? matched / locWords.length : 0;
+        return { row: row, score: score, matched: matched, wordCount: locWords.length };
+      }).filter(function (item) {
+        return item.matched > 0;
+      }).sort(function (a, b) {
+        return b.score - a.score || b.matched - a.matched || b.row.Prime_level - a.row.Prime_level;
+      });
+      if (!scored.length) return null;
+      if (scored[0].score >= 0.75) return scored[0].row;
+      return null;
+    },
     parseQuery: function (query) {
       const text = String(query || "");
       const lowered = text.toLowerCase();
@@ -955,6 +980,13 @@ th {
       if (parsedState && localityMatches.length > 1) {
         const filteredByState = localityMatches.filter(function (row) { return row.State === parsedState; });
         if (filteredByState.length) localityMatches = filteredByState;
+      }
+      const wantsSingleLocalityReason = /\b(why|good|worth|safe|future|growth|scope|resale|should i|recommend|opinion|suggest|buy|final|risk|bad|problem)\b/.test(lowered) && !/\b(compare|vs|versus|between)\b/.test(lowered);
+      const bestLocality = this.bestLocalityMatch(lowered);
+      if (!localityMatches.length && bestLocality) {
+        localityMatches = [bestLocality];
+      } else if (wantsSingleLocalityReason && localityMatches.length > 1 && bestLocality) {
+        localityMatches = [bestLocality];
       }
       return {
         raw: text,
@@ -968,6 +1000,7 @@ th {
         wantsDeal: /\b(getting|offer|quoted|quote|deal|undervalued|overpriced|fair)\b/.test(lowered) && this.extractOfferedRate(lowered) > 0,
         wantsReport: /\b(report|summary report|generate report)\b/.test(lowered),
         wantsSummary: /\b(summary|overview|dashboard|state summary|market summary)\b/.test(lowered),
+        wantsAllLocalities: /\b(all localities|all 113|113 localities|full list|complete list|every locality|show all localities|gimme all localities)\b/.test(lowered),
         wantsShortlist: /\b(shortlist|saved|favorite|favourite)\b/.test(lowered),
         wantsLead: /\b(lead|callback|dealer callback|contact me|call me)\b/.test(lowered),
         wantsChecklist: /\b(checklist|documents|verify|registry|due diligence)\b/.test(lowered),
@@ -976,6 +1009,8 @@ th {
         wantsAffordable: /\b(affordable|cheap|budget|under|below)\b/.test(lowered),
         wantsPremium: /\b(expensive|premium|costliest|luxury)\b/.test(lowered),
         wantsInvestment: /\b(best investment|investment picks|best investment picks|investment options|top investment)\b/.test(lowered) || /\binvest|investment\b/.test(lowered),
+        requestedCount: this.extractRequestedCount(lowered),
+        wantsTopList: /\b(top|best|show)\s*\d+\b/.test(lowered) && /\b(localities|locations|areas|picks|options)\b/.test(lowered),
         localityMatches: localityMatches,
         compareTargets: localityMatches.slice(0, 4),
         offeredRate: this.extractOfferedRate(lowered)
@@ -1140,7 +1175,9 @@ th {
       return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     },
     lineBreaks: function (text) {
-      return this.escapeHtml(text).replace(/\n/g, "<br>");
+      return this.escapeHtml(text)
+        .replace(/(₹[\d,]+)/g, '<span style="color: var(--green); font-weight: 700;">$1</span>')
+        .replace(/\n/g, "<br>");
     },
     welcomeMarkup: function (payload, featuredMarkup) {
       return '<div class="welcome-card"><strong>' + this.escapeHtml(payload.text) + '</strong><p>' +
@@ -1179,6 +1216,17 @@ th {
           UI.escapeHtml(row.avgCommercial) + ' C | ' + UI.escapeHtml(row.avgResidential) + ' R</strong></div></div>';
       }).join("") + '</div>';
     },
+    summaryRowsReadable: function (rows) {
+      return '<div class="summary-grid">' + rows.map(function (row) {
+        return '<div class="summary-row">' +
+          '<div><span>State</span><strong>' + UI.escapeHtml(row.state) + '</strong></div>' +
+          '<div class="summary-side"><span>Total localities</span><strong>' + row.count + '</strong></div>' +
+          '<div class="summary-side"><span>Prime 10 areas</span><strong>' + row.prime10 + '</strong></div>' +
+          '<div class="summary-side"><span>Average commercial rate</span><strong>' + UI.escapeHtml(row.avgCommercial) + '/sqft</strong></div>' +
+          '<div class="summary-side"><span>Average residential rate</span><strong>' + UI.escapeHtml(row.avgResidential) + '/sqft</strong></div>' +
+          '</div>';
+      }).join("") + '</div>';
+    },
     compareTable: function (rows) {
       return '<div class="table-wrap"><table><thead><tr><th>Locality</th><th>Commercial</th><th>Residential</th><th>Prime</th><th>Confidence</th></tr></thead><tbody>' +
         rows.map(function (row) {
@@ -1198,6 +1246,13 @@ th {
         '<textarea id="leadNeed" placeholder="Need, e.g. Bihar investment under 50 lakh"></textarea>' +
         '<button class="save-lead-btn" type="button" data-action="save-lead">Save Callback Request</button></div>';
     },
+    loanForm: function (payload) {
+      return '<div class="assistant-copy">' + this.escapeHtml(payload.body) + '</div><div class="lead-form">' +
+        '<input id="loanAmount" type="number" placeholder="Loan amount, e.g. 5000000">' +
+        '<input id="loanYears" type="number" placeholder="Duration in years, e.g. 20">' +
+        '<input id="loanRate" type="number" step="0.01" placeholder="Interest rate, e.g. 9">' +
+        '<button class="save-lead-btn" type="button" data-action="calculate-emi">Calculate EMI</button></div>';
+    },
     renderPayload: function (payload) {
       if (payload.kind === "welcome") return this.welcomeMarkup(payload, this.featuredSectionMarkup());
       if (payload.kind === "deal") return this.dealMarkup(payload);
@@ -1208,13 +1263,14 @@ th {
       }
       if (payload.kind === "dashboard") {
         return '<div class="summary-panel"><div class="panel-title"><strong>' + this.escapeHtml(payload.title) + '</strong><span>Live data summary</span></div>' +
-          this.summaryRows(payload.summaryRows) + (payload.insight ? '<div class="assistant-copy" style="margin-top:10px;">' + this.escapeHtml(payload.insight) + '</div>' : "") + '</div>';
+          this.summaryRowsReadable(payload.summaryRows) + (payload.insight ? '<div class="assistant-copy" style="margin-top:10px;">' + this.escapeHtml(payload.insight) + '</div>' : "") + '</div>';
       }
       if (payload.kind === "compare") {
         return '<div class="assistant-copy"><strong>' + this.escapeHtml(payload.title) + '</strong></div>' +
           this.compareTable(payload.table) + (payload.verdict ? '<div class="assistant-copy" style="margin-top:8px;">' + this.escapeHtml(payload.verdict) + '</div>' : "");
       }
       if (payload.kind === "lead") return this.leadForm(payload);
+      if (payload.kind === "loanform") return this.loanForm(payload);
       return '<div class="assistant-copy"><strong>' + this.escapeHtml(payload.title || "PropScan Advisor") + '</strong><br>' + this.lineBreaks(payload.body || "") + '</div>';
     },
     renderMessage: function (message) {
@@ -1225,15 +1281,76 @@ th {
     }
   };
 
-  const AI = {
-    shortlistRows: function (profile) {
-      return (profile.shortlist || []).map(function (name) {
-        return DATA.find(function (row) { return row.Locality === name; });
-      }).filter(Boolean);
-    },
-    topMemoryState: function (pattern, profile) {
-      return profile.state || Profile.topKey(pattern.states) || "";
-    },
+    const AI = {
+      shortlistRows: function (profile) {
+        return (profile.shortlist || []).map(function (name) {
+          return DATA.find(function (row) { return row.Locality === name; });
+        }).filter(Boolean);
+      },
+      stateContext: function (row) {
+        const stateRows = DATA.filter(function (item) { return item.State === row.State; });
+        const commercialRows = stateRows.filter(function (item) { return item.Commercial > 0; });
+        return {
+          avgResidential: Math.round(stateRows.reduce(function (sum, item) { return sum + item.Residential; }, 0) / stateRows.length),
+          avgCommercial: commercialRows.length ? Math.round(commercialRows.reduce(function (sum, item) { return sum + item.Commercial; }, 0) / commercialRows.length) : 0
+        };
+      },
+      localityVerdict: function (row, parsed, context) {
+        const intent = parsed.intent || "investment";
+        if (intent === "house") {
+          if (row.Prime_level >= 9 && row.Residential <= context.avgResidential * 1.15) return "For a house, it is a strong shortlist because the locality quality is high without being wildly above the state average.";
+          if (row.Prime_level >= 8) return "For a house, it is a solid option because the area quality and resale confidence are both better than weaker localities.";
+          return "For a house, it is more of a selective value option, so I would inspect the exact lane, drainage, parking, and daily convenience carefully.";
+        }
+        if (intent === "commercial") {
+          if (!row.Commercial) return "For commercial use, I would stay careful because this exact locality does not have a strong commercial benchmark in the current sheet.";
+          if (row.Prime_level >= 9) return "For commercial use, it is attractive because high-prime areas usually support stronger visibility, frontage value, and market demand.";
+          return "For commercial use, it can work, but the exact shop or plot position matters more than the locality name alone.";
+        }
+        if (row.Prime_level >= 9 && row.Residential <= context.avgResidential * 1.2) return "For investment, it looks strong because it combines a premium-grade location with a still-manageable residential entry point.";
+        if (row.Prime_level >= 8) return "For investment, it is a sensible shortlist because it balances locality quality, resale safety, and future demand better than weaker pockets.";
+        return "For investment, it is more of a price-sensitive play, so I would only like it if you enter at a practical rate and the exact property is clean.";
+      },
+      localityWhyReply: function (row, parsed) {
+        const context = this.stateContext(row);
+        const lines = [];
+        lines.push("Why " + row.Locality + " can make sense:");
+        lines.push("Prime score: " + row.Prime_level + "/10, which means the locality quality is " + (row.Prime_level >= 9 ? "already well-established." : row.Prime_level >= 7 ? "fairly solid." : "more value-driven than premium."));
+        lines.push("Residential: " + Parser.moneyValue(row.Residential) + " vs " + row.State + " average " + Parser.moneyValue(context.avgResidential) + ".");
+        if (row.Commercial) lines.push("Commercial: " + Parser.moneyValue(row.Commercial) + " vs " + row.State + " average " + Parser.moneyValue(context.avgCommercial) + ".");
+        lines.push(this.localityVerdict(row, parsed, context));
+        lines.push("My view: " + (row.Prime_level >= 8 ? "it is worth serious consideration" : "it needs sharper negotiation and property-level checking") + " if documents and micro-location are good.");
+        return {
+          kind: "text",
+          title: row.Locality + ", " + row.State,
+          body: lines.join("\n")
+        };
+      },
+      localityRiskReply: function (row, parsed) {
+        const context = this.stateContext(row);
+        const commercialLine = row.Commercial ? "Commercial is " + Parser.moneyValue(row.Commercial) + " against a state average of " + Parser.moneyValue(context.avgCommercial) + "." : "Commercial benchmark is not strong here, so judge business use carefully.";
+        return {
+          kind: "text",
+          title: row.Locality + " risk check",
+          body: "Main risk in " + row.Locality + " is entry price discipline.\nPrime is " + row.Prime_level + "/10, so sellers may ask a confidence premium.\nResidential is " + Parser.moneyValue(row.Residential) + " against a state average of " + Parser.moneyValue(context.avgResidential) + ".\n" + commercialLine + "\n\nMy advice: only proceed if title is clean, road access is strong, and your final negotiated price stays practical for this locality."
+        };
+      },
+      localityFutureReply: function (row) {
+        return {
+          kind: "text",
+          title: row.Locality + " future view",
+          body: row.Locality + " has a Prime " + row.Prime_level + "/10 profile, which gives it " + (row.Prime_level >= 9 ? "a strong long-term resale base." : row.Prime_level >= 7 ? "a decent growth-and-resale balance." : "more uncertain upside that depends on development and exact location.") + "\n\nMy view: " + (row.Prime_level >= 9 ? "good for holding if bought at a fair rate." : row.Prime_level >= 7 ? "good only if you negotiate well and choose the right micro-location." : "treat it as a value play, not an automatic winner.")
+        };
+      },
+      localityFollowupReply: function (row, parsed) {
+        if (/\b(risk|safe|bad|problem|negative)\b/.test(parsed.query)) return this.localityRiskReply(row, parsed);
+        if (/\b(future|growth|scope|resale)\b/.test(parsed.query)) return this.localityFutureReply(row);
+        if (/\b(why|good|worth|should i|recommend|opinion|suggest|buy|final)\b/.test(parsed.query)) return this.localityWhyReply(row, parsed);
+        return this.localityDetailReply(row, parsed);
+      },
+      topMemoryState: function (pattern, profile) {
+        return profile.state || Profile.topKey(pattern.states) || "";
+      },
     topMemoryIntent: function (pattern, profile) {
       return profile.intent || Profile.topKey(pattern.intents) || "investment";
     },
@@ -1279,13 +1396,14 @@ th {
       };
     },
     rankingReply: function (parsed, profile, customTitle, customSubtitle, customFollowup) {
-      const ranked = Ranking.rankRows(parsed, profile).slice(0, 6);
+      const requestedCount = parsed.requestedCount || 6;
+      const ranked = Ranking.rankRows(parsed, profile).slice(0, requestedCount);
       if (!ranked.length) {
         return { kind: "text", title: "No strong matches", body: "I could not find a solid match for that filter. Try a wider budget, another state, or tell me your property size." };
       }
       return {
         kind: "ranked",
-        title: customTitle || ((parsed.wantsInvestment ? "Best investment picks" : parsed.wantsAffordable ? "Affordable picks" : "Top recommendations") + (parsed.state ? " in " + parsed.state : "")),
+        title: customTitle || ((parsed.requestedCount ? "Top " + requestedCount : parsed.wantsInvestment ? "Best investment picks" : parsed.wantsAffordable ? "Affordable picks" : "Top recommendations") + (parsed.state ? " in " + parsed.state : "")),
         subtitle: customSubtitle || "Ranked using prime score, affordability, commercial-residential spread, and your past preferences.",
         cards: ranked.map(function (item) {
           return {
@@ -1338,17 +1456,18 @@ th {
       };
     },
     localityDetailReply: function (row, parsed) {
+      const context = this.stateContext(row);
       return {
         kind: "text",
         title: row.Locality + ", " + row.State,
-        body: "Commercial: " + (row.Commercial ? Parser.moneyValue(row.Commercial) : "N/A") + "\nResidential: " + Parser.moneyValue(row.Residential) + "\nPrime: " + row.Prime_level + "/10\n\nThis locality is useful for " + parsed.intent + " because it has a " + row.Prime_level + "/10 prime score."
+        body: "Commercial: " + (row.Commercial ? Parser.moneyValue(row.Commercial) : "N/A") + "\nResidential: " + Parser.moneyValue(row.Residential) + "\nPrime: " + row.Prime_level + "/10\n\nFor " + parsed.intent + ", my quick read is: " + this.localityVerdict(row, parsed, context) + "\nAsk me follow-ups like: why is it good, is it safe, future of " + row.Locality + ", or should I buy it."
       };
     },
     loanReply: function (parsed) {
       const rateMatch = parsed.query.match(/\b(\d+(?:\.\d+)?)\s*(%|percent)\b/i);
       const yearMatch = parsed.query.match(/\b(\d+(?:\.\d+)?)\s*(year|years|yr|yrs)\b/i);
       if (!parsed.budget || !rateMatch || !yearMatch) {
-        return { kind: "text", title: "EMI planner", body: "Send loan like this: loan 50 lakh 9 percent 20 years. I will calculate a rough EMI and affordability view." };
+        return { kind: "loanform", title: "EMI planner", body: "Fill your loan amount, duration, and interest rate. I will calculate a rough EMI and affordability view." };
       }
       const rate = Number(rateMatch[1]);
       const years = Number(yearMatch[1]);
@@ -1397,6 +1516,25 @@ th {
     },
     onboardingReply: function () {
       return { kind: "text", title: "Let me match you properly", body: "Send your requirement in one line like:\nBihar, 50 lakh, 1000 sqft, investment\nor\nDelhi, family house, 3 crore, 1400 sqft" };
+    },
+    howItWorksReply: function () {
+      return {
+        kind: "text",
+        title: "How PropScan AI works",
+        body: "This data is based on your direct ground collection across 113 localities, so the app treats it as the core market source for advice.\n\nThe advisor does 2 things:\n1. It reads what you asked: budget, state, locality, investment, house, commercial, comparison, or EMI.\n2. It chooses from your dataset accordingly and ranks the best matches based on your ask, locality quality, and price pattern.\n\nIn simple words: the data stays the truth source, and the AI chooses recommendations according to your requirement."
+      };
+    },
+    allLocalitiesReply: function (parsed) {
+      const rows = (parsed.state ? DATA.filter(function (row) { return row.State === parsed.state; }) : DATA.slice()).sort(function (a, b) {
+        return a.State.localeCompare(b.State) || a.Locality.localeCompare(b.Locality);
+      });
+      return {
+        kind: "text",
+        title: parsed.state ? "All localities in " + parsed.state : "All 113 localities",
+        body: rows.map(function (row) {
+          return row.Locality + ", " + row.State + " - Commercial: " + (row.Commercial ? Parser.moneyValue(row.Commercial) : "N/A") + " | Residential: " + Parser.moneyValue(row.Residential) + " | Prime: " + row.Prime_level + "/10";
+        }).join("\n")
+      };
     },
     isVagueDecisionQuery: function (query) {
       return /\b(what should i choose|what should i do|what should i buy|which should i choose|which one should i choose|suggest me|recommend me|guide me|help me choose|what do you suggest|what is best for me|what should i select)\b/.test(query)
@@ -1450,11 +1588,12 @@ th {
       if (parsed.compareTargets.length >= 2 && (parsed.wantsCompare || /\b(choose|between|which|better)\b/.test(parsed.query))) {
         return this.localityChoiceReply(parsed);
       }
-      if (parsed.localityMatches.length === 1 && !parsed.wantsCompare) return this.localityDetailReply(parsed.localityMatches[0], parsed);
+      if (parsed.localityMatches.length === 1 && !parsed.wantsCompare) return this.localityFollowupReply(parsed.localityMatches[0], parsed);
       if (this.isVagueDecisionQuery(parsed.query)) {
         const hasMemory = this.topMemoryState(pattern, profile) || this.memoryBudget(pattern, profile) || this.topMemoryIntent(pattern, profile);
         return hasMemory ? this.contextualDecisionReply(profile, pattern) : this.clarifierReply(profile, pattern);
       }
+      if (parsed.wantsAllLocalities) return this.allLocalitiesReply(parsed);
       if (parsed.wantsOnboarding) return this.onboardingReply();
       if (parsed.wantsLoan) return this.loanReply(parsed);
       if (parsed.wantsLead) return this.leadReply(parsed, profile);
@@ -1463,7 +1602,7 @@ th {
       if (parsed.wantsSummary) return this.dashboardReply(profile);
       if (parsed.wantsCompare) return this.compareReply(parsed);
       if (parsed.wantsDeal && parsed.localityMatches.length) return this.dealReply(parsed, parsed.localityMatches[0]);
-      if (parsed.wantsInvestment || parsed.wantsAffordable || parsed.wantsPremium || parsed.localityMatches.length || parsed.state || parsed.budget) return this.rankingReply(parsed, profile);
+      if (parsed.wantsInvestment || parsed.wantsAffordable || parsed.wantsPremium || parsed.wantsTopList || parsed.localityMatches.length || parsed.state || parsed.budget) return this.rankingReply(parsed, profile);
       return this.softFallbackReply(suggestion);
     }
   };
@@ -1484,7 +1623,7 @@ th {
       return [
         { label: "Investment picks", query: "best investment options" },
         { label: "Compare shortlist", query: "compare my shortlist" },
-        { label: "EMI planner", query: "loan 50 lakh 9 percent 20 years" },
+        { label: "EMI planner", query: "emi planner" },
         { label: "Dealer callback", query: "lead callback" },
         { label: "State summary", query: "dashboard" }
       ];
@@ -1585,6 +1724,16 @@ th {
       });
       this.renderAll();
     },
+    calculateEmiFromForm: function () {
+      const amount = Number(document.getElementById("loanAmount")?.value || 0);
+      const years = Number(document.getElementById("loanYears")?.value || 0);
+      const rate = Number(document.getElementById("loanRate")?.value || 0);
+      if (!amount || !years || !rate) {
+        alert("Fill loan amount, duration, and interest rate.");
+        return;
+      }
+      this.handleQuery("loan " + amount + " " + rate + " percent " + years + " years");
+    },
     handleQuery: async function (rawQuery) {
       const query = String(rawQuery || "").trim();
       if (!query) return;
@@ -1631,8 +1780,13 @@ th {
         this.saveLead();
         return;
       }
+      if (action === "calculate-emi") {
+        this.calculateEmiFromForm();
+        return;
+      }
       if (action === "show-how") {
-        this.handleQuery("dashboard");
+        this.pushMessage({ role: "ai", payload: AI.howItWorksReply(), time: this.nowLabel() });
+        this.renderAll();
       }
     },
     bindEvents: function () {
